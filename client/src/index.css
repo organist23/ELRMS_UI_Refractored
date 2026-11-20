@@ -1000,27 +1000,106 @@ input[type=number] {
   scrollbar-color: var(--border) transparent;
 }
 
-/* Make employee list details/text a bit bigger and more readable */
-.employee-layout-grid .data-table td {
-  font-size: 0.95rem !important; /* Slightly larger base cell font size */
-  padding: 20px 16px !important; /* Add more breathing room */
+/* Employee list: compact, one line per row, each row a rounded "pill" with a small gap between rows */
+.emp-table {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0 6px;
 }
 
-/* Ensure secondary details (EID, Position, Office) in the cells are also scaled up nicely */
-.employee-layout-grid .data-table td.text-small,
-.employee-layout-grid .data-table td .text-small {
-  font-size: 0.875rem !important;
+.emp-col-id { width: 17%; }
+.emp-col-name { width: 33%; }
+.emp-col-position { width: 20%; }
+.emp-col-office { width: 13%; }
+.emp-col-status { width: 17%; }
+
+.emp-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 12px;
+  background: var(--white);
+  border-bottom: none;
+  font-size: 0.75rem;
 }
 
-/* Make name in table scale up proportionally */
-.employee-layout-grid .data-table td:nth-child(2) {
-  font-size: 1.025rem !important;
+.emp-table tbody td {
+  padding: 10px 12px;
+  background: var(--white);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border) !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-/* Scale headers up slightly to maintain premium design hierarchy */
-.employee-layout-grid .data-table th {
-  font-size: 0.8rem !important;
-  padding: 18px 16px !important;
+.emp-table tbody td:first-child {
+  border-left: 1px solid var(--border);
+  border-radius: 12px 0 0 12px;
+}
+
+.emp-table tbody td:last-child {
+  border-right: 1px solid var(--border);
+  border-radius: 0 12px 12px 0;
+}
+
+/* pointer + hover: every row is clearly clickable */
+.emp-table tbody tr.emp-row,
+.emp-table tbody tr.emp-row td {
+  cursor: pointer;
+}
+
+.emp-table tbody tr.emp-row:hover {
+  background: transparent;
+}
+
+.emp-table tbody tr.emp-row:hover td {
+  background: #f5f9fc;
+  border-color: #cbd5e1;
+}
+
+.emp-table tbody tr.emp-row:active td {
+  background: #eef2f7;
+}
+
+/* selected row: rounded navy outline + soft tint */
+.emp-table tbody tr.emp-row.is-selected td {
+  background: #eef2ff;
+  border-color: var(--primary);
+}
+
+.emp-table tbody tr.emp-row.is-selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.emp-cell {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.emp-id {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--secondary);
+}
+
+.emp-name {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.emp-meta {
+  font-size: 0.8125rem;
+  color: #334155;
+}
+
+.emp-badge {
+  max-width: 100%;
+  padding: 3px 10px;
+  font-size: 0.65rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .employee-layout-grid > div:first-child .data-table-container::-webkit-scrollbar {

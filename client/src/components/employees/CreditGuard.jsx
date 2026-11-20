@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, Lock, CalendarClock, ArrowRight } from 'lucide-react';
+import { AlertTriangle, Lock, CalendarClock, ArrowRight, Bell } from 'lucide-react';
 import './creditGuard.css';
 
 // What generating credits now would cause, from GET /api/accrual/precheck.
@@ -21,14 +21,21 @@ const MonthProgress = ({ precheck }) => {
   const pct = precheck.isFutureMonth ? 0 : Math.min(100, Math.round((today / precheck.lastDay) * 100));
   const windowPct = ((precheck.lastDay - precheck.windowStartDay + 1) / precheck.lastDay) * 100;
   return (
-    <div className="cg-month">
-      <div className="cg-month-labels">
-        <span>{precheck.isFutureMonth ? `${monthLabel(precheck)} has not started` : `Today: ${monthLabel(precheck)} ${today}`}</span>
-        <span>Usual: {precheck.windowStartDay}–{precheck.lastDay}</span>
-      </div>
+    <div
+      className="cg-month"
+      role="img"
+      aria-label={precheck.isFutureMonth
+        ? `${monthLabel(precheck)} has not started. Credits are usually generated on days ${precheck.windowStartDay} to ${precheck.lastDay}.`
+        : `Day ${today} of ${precheck.lastDay}. Credits are usually generated on days ${precheck.windowStartDay} to ${precheck.lastDay}.`}
+    >
       <div className="cg-track" aria-hidden="true">
         <div className="cg-window" style={{ width: `${windowPct}%` }} />
         <div className="cg-fill" style={{ '--cg-pct': `${pct}%` }} />
+        {!precheck.isFutureMonth && <div className="cg-today" style={{ left: `${pct}%` }} />}
+      </div>
+      <div className="cg-month-labels" aria-hidden="true">
+        <span>{precheck.isFutureMonth ? `${monthLabel(precheck)} has not started` : `Today: ${monthLabel(precheck)} ${today}`}</span>
+        <span className="cg-month-window">Usual: {precheck.windowStartDay}–{precheck.lastDay}</span>
       </div>
     </div>
   );
@@ -40,32 +47,45 @@ export const CreditGuardNotice = ({ audit, precheck, onReview }) => {
   const issues = guardIssues(audit, precheck);
   if (!issues) return null;
   const month = monthLabel(precheck);
+  // Display only: days until the usual generation window opens (shown while it is early).
+  const daysLeft = precheck.windowStartDay - dayOf(precheck.today);
   return (
-    <div className="cg-notice" role="status" aria-live="polite">
-      <div className="cg-icon"><AlertTriangle size={20} /></div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="cg-title">Before you generate {month} {precheck.year} credits</div>
-        {issues.pending > 0 && (
-          <div className="cg-line">
-            <Lock size={14} />
-            <span><strong>{plural(issues.pending, 'leave application is', 'leave applications are')} still pending.</strong> Generating now locks {issues.pending === 1 ? 'it' : 'them'}: {issues.pending === 1 ? 'it' : 'they'} could no longer be approved or rejected.</span>
-            <button type="button" className="cg-link" onClick={onReview}>Review in Approval Queue <ArrowRight size={12} style={{ verticalAlign: 'middle' }} /></button>
-          </div>
-        )}
+    <div className={`cg-notice ${issues.pending > 0 ? 'is-warn' : 'is-reminder'}`} role="status" aria-live="polite">
+      <span className="cg-bell" aria-hidden="true"><Bell size={16} /></span>
+      <div className="cg-body">
+        <p className="cg-title">
+          {issues.early ? (
+            <>
+              {month} {precheck.year} credits are usually generated from {month} {precheck.windowStartDay}
+              {!precheck.isFutureMonth && daysLeft > 0 && (
+                <span className="cg-countdown">in {daysLeft} {daysLeft === 1 ? 'day' : 'days'}</span>
+              )}
+            </>
+          ) : (
+            <>Review pending leaves before generating {month} {precheck.year} credits</>
+          )}
+        </p>
         {issues.early && (
-          <div className="cg-line">
-            <CalendarClock size={14} />
-            <span><strong>It is early in the month.</strong> Credits are usually generated from {month} {precheck.windowStartDay}; leaves filed for {month} after generating are locked too.</span>
-          </div>
+          <p className="cg-line">
+            <CalendarClock size={13} aria-hidden="true" />
+            <span>It is early in the month; leaves filed for {month} after generating are locked too.</span>
+          </p>
+        )}
+        {issues.pending > 0 && (
+          <p className="cg-line">
+            <Lock size={13} aria-hidden="true" />
+            <span><strong>{plural(issues.pending, 'leave application is', 'leave applications are')} still pending.</strong> Generating now locks {issues.pending === 1 ? 'it' : 'them'}: {issues.pending === 1 ? 'it' : 'they'} could no longer be approved or rejected.</span>
+            <button type="button" className="cg-link" onClick={onReview}>Review in Approval Queue <ArrowRight size={12} aria-hidden="true" /></button>
+          </p>
         )}
         {issues.tardy > 0 && (
-          <div className="cg-line">
-            <Lock size={14} />
+          <p className="cg-line">
+            <Lock size={13} aria-hidden="true" />
             <span>{plural(issues.tardy, 'tardy deduction', 'tardy deductions')} can still be undone until credits are generated.</span>
-          </div>
+          </p>
         )}
-        <MonthProgress precheck={precheck} />
       </div>
+      <MonthProgress precheck={precheck} />
     </div>
   );
 };

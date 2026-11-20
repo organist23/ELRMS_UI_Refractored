@@ -30,7 +30,14 @@ const EmployeeList = ({ search, setSearch, debouncedSearch, filtered, employees,
     </div>
 
     <div className="data-table-container">
-      <table className="data-table">
+      <table className="data-table emp-table">
+        <colgroup>
+          <col className="emp-col-id" />
+          <col className="emp-col-name" />
+          <col className="emp-col-position" />
+          <col className="emp-col-office" />
+          <col className="emp-col-status" />
+        </colgroup>
         <thead>
           <tr>
             <th>EID</th>
@@ -55,14 +62,13 @@ const EmployeeList = ({ search, setSearch, debouncedSearch, filtered, employees,
               <tr
                 key={emp.id}
                 onClick={() => setSelectedEmp(emp)}
-                className="clickable-row"
-                style={{ background: selectedEmp?.id === emp.id ? '#e2e8f0' : '' }}
+                className={`clickable-row emp-row${selectedEmp?.id === emp.id ? ' is-selected' : ''}`}
               >
-                <td className="font-bold text-small" style={{ color: 'var(--secondary)' }}>{emp.id}</td>
-                <td className="font-bold" style={{ fontSize: '0.9375rem' }}>{emp.full_name}</td>
-                <td className="text-small">{emp.position}</td>
-                <td className="text-small">{emp.office}</td>
-                <td><span className="badge badge-approved">{emp.status}</span></td>
+                <td className="emp-cell emp-id" title={emp.id}>{emp.id}</td>
+                <td className="emp-cell emp-name" title={emp.full_name}>{emp.full_name}</td>
+                <td className="emp-cell emp-meta" title={emp.position}>{emp.position}</td>
+                <td className="emp-cell emp-meta" title={emp.office}>{emp.office}</td>
+                <td className="emp-cell"><span className="badge badge-approved emp-badge">{emp.status}</span></td>
               </tr>
             ))
           )}

@@ -1,24 +1,127 @@
 /* Credit guard: animated notice before generating monthly credits (Employees page). */
 
+/* Compact reminder banner. Tone follows severity:
+   .is-reminder (blue) — it is only early in the month
+   .is-warn (amber)    — pending leaves would be locked by generating now */
 .cg-notice {
+  --cg-tone: #2563eb;          /* bar, today marker */
+  --cg-tone-text: #1d4ed8;     /* bell, countdown */
+  --cg-tone-tint: #dbeafe;     /* bell tile */
   display: flex;
-  gap: 18px;
-  align-items: flex-start;
-  margin: -24px 0 40px;
-  padding: 18px 22px;
-  background: var(--warning-light);
-  border: 1px solid #fde68a;
-  border-left: 4px solid var(--warning);
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 24px; /* sits under the Employees page title, above the Generate panel */
+  padding: 12px 16px;
+  background: #fff;
+  border: 1px solid #dbeafe;
   border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
-  animation: cg-slide-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  animation: cg-slide-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.cg-notice.is-warn {
+  --cg-tone: #d97706;
+  --cg-tone-text: #b45309;
+  --cg-tone-tint: #fef3c7;
+  background: #fffdf7;
+  border-color: #fde68a;
 }
 
+/* the reminder: a bell that rings briefly, then rests for a few seconds */
+.cg-bell {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--cg-tone-tint);
+  color: var(--cg-tone-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cg-bell svg {
+  transform-origin: 50% 2px;
+  animation: cg-bell 8s ease-in-out 0.6s infinite;
+}
+
+.cg-body { flex: 1; min-width: 0; }
+
+.cg-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #0f172a;
+}
+.cg-countdown {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--cg-tone-tint);
+  color: var(--cg-tone-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cg-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: #475569;
+}
+.cg-line svg { flex-shrink: 0; color: #64748b; }
+.cg-line strong { color: #0f172a; font-weight: 600; }
+.cg-notice.is-warn .cg-line strong { color: #92400e; }
+
+.cg-link {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: none; border: none; padding: 0; cursor: pointer;
+  color: var(--primary); font-weight: 600; font-size: 0.8125rem;
+  text-decoration: underline; text-underline-offset: 3px; font-family: inherit;
+}
+.cg-link:hover { color: #1d4ed8; }
+.cg-link svg { transition: transform 0.2s ease; }
+.cg-link:hover svg { transform: translateX(2px); }
+
+/* how far into the month today is (also used in the confirmation modal) */
+.cg-month { flex-shrink: 0; width: 220px; }
+.cg-track { position: relative; height: 6px; border-radius: 999px; background: #e2e8f0; }
+.cg-window { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 0 999px 999px 0; background: #10b981; opacity: 0.55; }
+.cg-fill { position: absolute; top: 0; bottom: 0; left: 0; width: var(--cg-pct); border-radius: 999px; background: var(--cg-tone, var(--warning)); animation: cg-fill 1s 0.3s ease-out both; }
+.cg-today {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--cg-tone, var(--warning));
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+  animation: cg-pop 0.3s 1.2s ease-out both;
+}
+.cg-month-labels { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 0.75rem; color: #64748b; white-space: nowrap; }
+.cg-month-window { color: #047857; font-weight: 600; }
+
+@media (max-width: 900px) {
+  .cg-notice { flex-wrap: wrap; }
+  .cg-month { width: 100%; padding-left: 48px; }
+}
+
+/* the Generate button while there is something to look at */
+.cg-attention { animation: cg-glow 2s ease-in-out infinite; }
+
+/* confirmation modal */
+.cg-modal { max-width: 560px; animation: cg-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
 .cg-icon {
   position: relative;
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
   border-radius: 50%;
   background: var(--warning);
   color: #fff;
@@ -26,39 +129,15 @@
   align-items: center;
   justify-content: center;
 }
-.cg-icon::after {
+.cg-modal-icon { width: 56px; height: 56px; margin: 0 auto 16px; animation: cg-shake 0.6s 0.3s ease-in-out both; }
+.cg-modal-icon::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 50%;
   border: 2px solid var(--warning);
-  animation: cg-ring 1.8s ease-out infinite;
+  animation: cg-ring 1.8s 0.9s ease-out infinite;
 }
-
-.cg-title { font-weight: 700; color: #92400e; font-size: 0.95rem; margin-bottom: 6px; }
-.cg-line { display: flex; align-items: center; gap: 8px; color: #78350f; font-size: 0.85rem; line-height: 1.5; margin-top: 4px; }
-.cg-line strong { color: #92400e; }
-.cg-link {
-  background: none; border: none; padding: 0; margin-left: 4px; cursor: pointer;
-  color: var(--primary); font-weight: 700; font-size: 0.85rem; text-decoration: underline; text-underline-offset: 3px;
-  font-family: inherit;
-}
-.cg-link:hover { color: var(--accent); }
-
-/* how far into the month today is */
-.cg-month { margin-top: 12px; max-width: 420px; }
-.cg-month-labels { display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: 700; color: #92400e; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px; }
-.cg-track { position: relative; height: 8px; border-radius: 999px; background: #fde68a; overflow: hidden; }
-.cg-window { position: absolute; top: 0; bottom: 0; right: 0; background: var(--success); opacity: 0.55; }
-.cg-fill { position: absolute; top: 0; bottom: 0; left: 0; width: var(--cg-pct); border-radius: 999px; background: var(--warning); animation: cg-fill 1.1s 0.25s ease-out both; }
-
-/* the Generate button while there is something to look at */
-.cg-attention { animation: cg-glow 2s ease-in-out infinite; }
-
-/* confirmation modal */
-.cg-modal { max-width: 560px; animation: cg-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
-.cg-modal-icon { width: 56px; height: 56px; margin: 0 auto 16px; animation: cg-shake 0.6s 0.3s ease-in-out both; }
-.cg-modal-icon::after { animation-delay: 0.9s; }
 .cg-item {
   display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm);
   background: var(--warning-light); border: 1px solid #fde68a; font-size: 0.85rem; color: var(--text-main);
@@ -72,6 +151,15 @@
 @keyframes cg-fill { from { width: 0; } to { width: var(--cg-pct); } }
 @keyframes cg-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); } 50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); } }
 @keyframes cg-pop { from { opacity: 0; transform: scale(0.92) translateY(10px); } to { opacity: 1; transform: none; } }
+/* ring for ~0.8s, then rest — a reminder, not an alarm */
+@keyframes cg-bell {
+  0%, 12%, 100% { transform: rotate(0); }
+  2% { transform: rotate(16deg); }
+  4% { transform: rotate(-14deg); }
+  6% { transform: rotate(10deg); }
+  8% { transform: rotate(-6deg); }
+  10% { transform: rotate(3deg); }
+}
 @keyframes cg-shake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-12deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(4deg); } }
 
 /* "already generated this month" notice, shown instead of the Generate box */
@@ -94,5 +182,79 @@
 
 /* Same information, no motion, for people who turned animations off */
 @media (prefers-reduced-motion: reduce) {
-  .cg-notice, .cg-icon::after, .cg-fill, .cg-attention, .cg-modal, .cg-modal-icon, .cg-item, .cg-done, .cg-done-icon { animation: none !important; }
+  .cg-notice, .cg-bell, .cg-bell svg, .cg-today, .cg-fill, .cg-modal-icon::after, .cg-attention, .cg-modal, .cg-modal-icon, .cg-item, .cg-done, .cg-done-icon { animation: none !important; }
+  .cg-link svg { transition: none !important; }
+}
+
+/* ── Generate Monthly Credits panel: compact single row, same card style as the reminder ── */
+.mc-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 12px 16px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.mc-label { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.mc-icon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mc-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.mc-title { font-size: 0.875rem; font-weight: 600; color: #0f172a; white-space: nowrap; }
+.mc-hint { font-size: 0.8125rem; color: #92400e; }
+
+.mc-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+/* read-only credit period shown as one quiet pill */
+.mc-period {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  cursor: default;
+}
+.mc-period-icon { color: #64748b; margin-right: 4px; flex-shrink: 0; }
+.mc-period-input {
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: center;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0f172a;
+  cursor: default;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+.mc-period:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+.mc-period-sep { color: #94a3b8; font-weight: 600; }
+
+/* labels kept for screen readers only */
+.mc-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+@media (max-width: 640px) {
+  .mc-actions { width: 100%; justify-content: space-between; }
 }

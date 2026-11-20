@@ -1,5 +1,5 @@
 import React from 'react';
-import { Send, CheckCircle2, CalendarClock } from 'lucide-react';
+import { Send, CheckCircle2, CalendarClock, CalendarDays } from 'lucide-react';
 import { guardIssues } from './CreditGuard';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -36,44 +36,44 @@ const MonthlyCreditsPanel = ({ accrualMonth, accrualYear, isGenerating, audit, p
   }
   const checking = !audit; // wait for the server to say whether this month is still open
   return (
-  <div className="premium-card mb-40" style={{ background: 'var(--accent-light)', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '24px', flexWrap: 'wrap' }}>
+  <div className="mc-panel mb-40">
     {/* Label */}
-    <div className="flex items-center gap-14" style={{ flexShrink: 0 }}>
-      <Send size={20} color="var(--accent)" />
-      <div className="flex flex-col" style={{ gap: '2px' }}>
-        <span className="font-bold" style={{ color: 'var(--accent)', fontSize: '1rem', whiteSpace: 'nowrap' }}>Generate Monthly Credits (1.25)</span>
+    <div className="mc-label">
+      <span className="mc-icon" aria-hidden="true"><Send size={16} /></span>
+      <div className="mc-text">
+        <span className="mc-title">Generate Monthly Credits (1.25)</span>
         {audit?.pendingRollover && (
-          <span className="text-small" style={{ color: 'var(--primary)', opacity: 0.8 }}>
+          <span className="mc-hint">
             Run the Yearly Rollover in Settings → Database first.
           </span>
         )}
       </div>
     </div>
 
-    {/* Inputs + Button */}
-    <div className="flex items-center gap-12" style={{ flexShrink: 0 }}>
+    {/* Period + Button */}
+    <div className="mc-actions">
 
-      {/* Month Input */}
-      <div className="flex flex-col" style={{ gap: '4px' }}>
-        <span className="text-small font-bold" style={{ color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.7rem' }}>Month</span>
+      {/* Credit period (read-only, from the server audit) */}
+      <div className="mc-period" title="Credit period (month / year)">
+        <CalendarDays size={14} aria-hidden="true" className="mc-period-icon" />
+        <label className="mc-sr" htmlFor="mc-month">Month</label>
         <input
+          id="mc-month"
           type="number"
-          className="input-field"
-          style={{ width: '72px', fontWeight: 700, textAlign: 'center', border: '1.5px solid var(--accent)', color: 'var(--accent)', cursor: 'default', background: 'white' }}
+          className="mc-period-input"
+          style={{ width: '28px' }}
           value={accrualMonth}
           readOnly
         />
-      </div>
 
-      <span style={{ color: 'var(--accent)', fontWeight: 700, fontSize: '1.1rem', paddingTop: '18px' }}>/</span>
+        <span className="mc-period-sep" aria-hidden="true">/</span>
 
-      {/* Year Input */}
-      <div className="flex flex-col" style={{ gap: '4px' }}>
-        <span className="text-small font-bold" style={{ color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.7rem' }}>Year</span>
+        <label className="mc-sr" htmlFor="mc-year">Year</label>
         <input
+          id="mc-year"
           type="number"
-          className="input-field"
-          style={{ width: '96px', fontWeight: 700, textAlign: 'center', border: '1.5px solid var(--accent)', color: 'var(--accent)', cursor: 'default', background: 'white' }}
+          className="mc-period-input"
+          style={{ width: '44px' }}
           value={accrualYear}
           readOnly
         />
@@ -82,10 +82,10 @@ const MonthlyCreditsPanel = ({ accrualMonth, accrualYear, isGenerating, audit, p
       <button
         className={`btn-primary${guardIssues(audit, precheck) && !isGenerating && !audit?.pendingRollover ? ' cg-attention' : ''}`}
         style={{
-          height: '44px',
-          padding: '0 28px',
+          height: '36px',
+          padding: '0 18px',
+          fontSize: '0.8125rem',
           whiteSpace: 'nowrap',
-          alignSelf: 'flex-end',
           opacity: (checking || isGenerating || audit?.pendingRollover) ? 0.5 : 1,
           cursor: (checking || isGenerating || audit?.pendingRollover) ? 'not-allowed' : 'pointer'
         }}

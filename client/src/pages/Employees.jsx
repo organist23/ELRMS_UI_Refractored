@@ -188,6 +188,9 @@ const Employees = () => {
         </div>
       </header>
 
+      {/* Monthly credits reminder — right under the page title */}
+      <CreditGuardNotice audit={audit} precheck={precheck} onReview={() => navigate('/leaves')} />
+
       {/* Accrual Control Box */}
       <MonthlyCreditsPanel
         accrualMonth={accrualMonth}
@@ -197,7 +200,6 @@ const Employees = () => {
         precheck={precheck}
         handleGenerateCredits={handleGenerateCredits}
       />
-      <CreditGuardNotice audit={audit} precheck={precheck} onReview={() => navigate('/leaves')} />
       {isGuardOpen && precheck && (
         <CreditGuardModal
           precheck={precheck}
