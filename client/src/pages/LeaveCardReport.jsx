@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import api from '../utils/api';
-import { Printer, ChevronLeft, Calendar, FileText, Download, FilePlus } from 'lucide-react';
+import { Printer, ChevronLeft, Calendar, FileText, Download, FilePlus, Clock } from 'lucide-react';
 import EncodeLeaveModal from '../components/modals/EncodeLeaveModal';
 
 const LeaveCardReport = () => {
@@ -86,9 +86,14 @@ const LeaveCardReport = () => {
     <div className="fade-in">
       {/* Action Bar (Hidden on Print) */}
       <div className="no-print flex-between mb-32">
-        <button className="btn-secondary flex items-center gap-10" onClick={() => navigate('/employees', { state: { restoreEmployeesView: location.state?.employeesView } })}>
-          <ChevronLeft size={18} /> Back to Employees
-        </button>
+        <div className="flex items-center gap-12">
+          <button className="btn-secondary flex items-center gap-10" onClick={() => navigate('/employees', { state: { restoreEmployeesView: location.state?.employeesView } })}>
+            <ChevronLeft size={18} /> Back to Employees
+          </button>
+          <button className="btn-secondary flex items-center gap-10" onClick={() => navigate('/leaves')} title="Open the Approval Queue">
+            <Clock size={18} /> Approval Queue
+          </button>
+        </div>
 
         <div className="flex items-center gap-16">
           {encodeEmp && (
