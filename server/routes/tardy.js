@@ -2,6 +2,7 @@ const express = require('express');
 const db = require('../db');
 const { balanceSnapshot, insertLedgerEntry } = require('../helpers/ledger');
 const { isClosedSql, assertMonthOpen } = require('../helpers/closedMonth');
+const { getRolloverStatus, rolloverRequiredMessage } = require('../helpers/rolloverGuard');
 
 const router = express.Router();
 
@@ -31,6 +32,13 @@ router.post('/api/tardy/deduct', async (req, res) => {
     const connection = await db.getConnection();
     try {
         await connection.beginTransaction();
+
+        // Yearly rollover pending: refuse new deductions until it is done (see helpers/rolloverGuard.js)
+        const rollover = await getRolloverStatus(connection);
+        if (rollover.pending) {
+            await connection.rollback();
+            return res.status(400).json({ error: rolloverRequiredMessage('Deducting for tardy', rollover.prevYear) });
+        }
 
         // 1. Validate employee balance
         const [balRows] = await connection.execute(

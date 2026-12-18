@@ -2,6 +2,7 @@ const express = require('express');
 const db = require('../db');
 const { balanceSnapshot, insertLedgerEntry } = require('../helpers/ledger');
 const { isClosedSql, assertMonthOpen } = require('../helpers/closedMonth');
+const { getRolloverStatus, rolloverRequiredMessage } = require('../helpers/rolloverGuard');
 const { LEAVE_TYPES, MONTH_NAMES } = require('../constants');
 const { LEAVE_BALANCE_FIELD, ledgerLeaveCode } = require('../helpers/leaveTypes');
 
@@ -78,6 +79,10 @@ router.post('/api/leaves/apply', async (req, res) => {
         // Closed month: refuse, otherwise the application would be stuck in Pending Requests
         const filing = await getFilingStatus(db);
         if (filing.closed) return res.status(400).json({ error: filing.message });
+
+        // Yearly rollover pending: refuse new filings until it is done (see helpers/rolloverGuard.js)
+        const rollover = await getRolloverStatus(db);
+        if (rollover.pending) return res.status(400).json({ error: rolloverRequiredMessage('Filing a leave', rollover.prevYear) });
 
         // Validation check for privileges
         const [balanceRows] = await db.execute('SELECT * FROM leave_balances WHERE employee_id = ?', [employee_id]);

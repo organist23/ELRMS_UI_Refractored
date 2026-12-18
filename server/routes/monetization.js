@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { balanceSnapshot, insertLedgerEntry } = require('../helpers/ledger');
+const { assertRolloverDone } = require('../helpers/rolloverGuard');
 
 const router = express.Router();
 
@@ -44,6 +45,9 @@ router.post('/api/monetization', async (req, res) => {
     const connection = await db.getConnection();
     try {
         await connection.beginTransaction();
+
+        // Yearly rollover pending: refuse until it is done (see helpers/rolloverGuard.js)
+        await assertRolloverDone(connection, 'Monetizing VL / SL');
 
         const [balRows] = await connection.execute(
             'SELECT * FROM leave_balances WHERE employee_id = ? FOR UPDATE',
