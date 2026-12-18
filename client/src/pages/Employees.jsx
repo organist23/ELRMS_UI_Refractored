@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../utils/api';
 import { UserPlus } from 'lucide-react';
 import MonthlyCreditsPanel from '../components/employees/MonthlyCreditsPanel';
@@ -16,11 +16,15 @@ import { useNotification } from '../context/NotificationContext';
 
 const Employees = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  // View handed back by the leave card's "Back to Employees" (router history state only, UI only).
+  // null on a normal visit, so every starting value below stays exactly as before.
+  const restoreView = location.state?.restoreEmployeesView || null;
   const { showToast, confirm, showUndoToast } = useNotification();
   const [employees, setEmployees] = useState([]);
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [selectedEmp, setSelectedEmp] = useState(null);
+  const [search, setSearch] = useState(restoreView?.search ?? '');
+  const [debouncedSearch, setDebouncedSearch] = useState(restoreView?.search ?? '');
+  const [selectedEmp, setSelectedEmp] = useState(restoreView?.selectedEmp ?? null);
   const [isRegModalOpen, setIsRegModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
@@ -31,12 +35,13 @@ const Employees = () => {
   const [yearlyHistory, setYearlyHistory] = useState([]);
 
   // Pagination State
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(restoreView?.page ?? 1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalEmployees, setTotalEmployees] = useState(0);
 
   // Debounce Search
   useEffect(() => {
+    if (search === debouncedSearch) return; // search text unchanged (e.g. view restored from the leave card): keep the page
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
       setCurrentPage(1); // Reset to page 1 on new search
@@ -111,6 +116,25 @@ const Employees = () => {
       fetchYearlyHistory(selectedEmp.id);
     }
   }, [selectedEmp?.id]);
+
+  // --- Return from the leave card (UI only) ---
+  // Opening the leave card from the details panel remembers this view (selected employee, page, search)
+  // in the router history, so its "Back to Employees" can hand it back.
+  const navigateFromDetails = (to) => navigate(to, {
+    state: { employeesView: { selectedEmp, page: currentPage, search: debouncedSearch } }
+  });
+
+  // After restoring: scroll the selected row into view once the list has loaded,
+  // and drop the history state so a page reload starts fresh as before.
+  const scrollToSelectedRef = useRef(!!restoreView);
+  useEffect(() => {
+    if (restoreView) navigate(location.pathname, { replace: true, state: null });
+  }, []);
+  useEffect(() => {
+    if (!scrollToSelectedRef.current || loading) return;
+    scrollToSelectedRef.current = false;
+    document.querySelector('.emp-row.is-selected')?.scrollIntoView({ block: 'nearest' });
+  }, [loading, employees]);
 
   const handleGenerateCredits = async () => {
     if (!audit || audit.pendingAccrual === false) return; // this month is already generated (or not checked yet)
@@ -236,7 +260,7 @@ const Employees = () => {
           selectedEmp={selectedEmp}
           audit={audit}
           yearlyHistory={yearlyHistory}
-          navigate={navigate}
+          navigate={navigateFromDetails}
           handleDeleteEmployee={handleDeleteEmployee}
           setIsEditModalOpen={setIsEditModalOpen}
           setIsLeaveModalOpen={setIsLeaveModalOpen}
