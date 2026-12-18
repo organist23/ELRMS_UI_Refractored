@@ -164,6 +164,21 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess }) => {
                 {privilegeLeaves.map(l => <option key={l} value={l}>{l}</option>)}
               </optgroup>
             </select>
+            {leaveData.leave_type === 'Force Leave' && (
+              Number(employee.force_leave) <= 0 ? (
+                <p role="alert" style={{ color: '#b45309', fontSize: '0.75rem', marginTop: '6px', fontWeight: 600, lineHeight: 1.4 }}>
+                  ⚠ Force Leave is used up (0 / 5). File this leave as Vacation Leave or Sick Leave instead.{' '}
+                  <button type="button" onClick={() => handleLeaveTypeChange('Vacation Leave')}
+                    style={{ background: 'none', border: 'none', padding: 0, color: 'var(--primary)', fontWeight: 700, textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}>
+                    Switch to Vacation Leave
+                  </button>
+                </p>
+              ) : (
+                <p style={{ color: 'var(--text-muted, #64748b)', fontSize: '0.75rem', marginTop: '6px', fontWeight: 600, lineHeight: 1.4 }}>
+                  Force Leave is also deducted from VL. Force Leave left: {Number(employee.force_leave)} / 5 · VL balance: {Number(employee.vacation_leave || 0).toFixed(3)}
+                </p>
+              )
+            )}
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
