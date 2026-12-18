@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import api from '../utils/api';
-import { Printer, ChevronLeft, Calendar, FileText, Download } from 'lucide-react';
+import { Printer, ChevronLeft, Calendar, FileText, Download, FilePlus } from 'lucide-react';
+import EncodeLeaveModal from '../components/modals/EncodeLeaveModal';
 
 const LeaveCardReport = () => {
   const { id } = useParams();
@@ -12,6 +13,30 @@ const LeaveCardReport = () => {
   const [year, setYear] = useState(new Date().getFullYear());
   const [availableYears, setAvailableYears] = useState([]);
   const printRef = useRef();
+
+  // Shortcut to the same Encode Leave form the Employees page opens (same modal, same server checks).
+  // It gets the same employee record the Employees page uses (active employees only, with live
+  // balances) and the same rollover lock from /system/audit. Read-only until the form is submitted.
+  const [encodeEmp, setEncodeEmp] = useState(null);
+  const [audit, setAudit] = useState(null);
+  const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
+
+  const fetchEncodeContext = async () => {
+    try {
+      const [{ data: auditData }, { data: list }] = await Promise.all([
+        api.get('/system/audit'),
+        api.get('/employees', { params: { page: 1, limit: 100000, search: id } }),
+      ]);
+      setAudit(auditData);
+      setEncodeEmp((list.data || []).find(e => String(e.id) === String(id)) || null);
+    } catch (err) {
+      setEncodeEmp(null); // no shortcut if it cannot be checked; the Employees page still works
+    }
+  };
+
+  useEffect(() => {
+    fetchEncodeContext();
+  }, [id]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -66,6 +91,21 @@ const LeaveCardReport = () => {
         </button>
 
         <div className="flex items-center gap-16">
+          {encodeEmp && (
+            <button
+              className="btn-primary flex items-center gap-10"
+              style={{ opacity: audit?.pendingRollover ? 0.6 : 1, cursor: audit?.pendingRollover ? 'not-allowed' : 'pointer' }}
+              onClick={() => !audit?.pendingRollover && setIsLeaveModalOpen(true)}
+              title={audit?.pendingRollover ? "Rollover Required" : "Encode Leave"}
+            >
+              {audit?.pendingRollover ? "Rollover Required..." : (
+                <>
+                  <FilePlus size={18} /> Encode Leave Application
+                </>
+              )}
+            </button>
+          )}
+
           <div className="flex items-center gap-10 bg-white px-16 py-10 rounded-lg shadow-sm" style={{ border: '1.5px solid var(--border)' }}>
             <Calendar size={18} style={{ color: 'var(--accent)' }} />
             <select
@@ -496,6 +536,14 @@ const LeaveCardReport = () => {
           }
         }
       `}} />
+
+      {isLeaveModalOpen && encodeEmp && (
+        <EncodeLeaveModal
+          employee={encodeEmp}
+          onClose={() => setIsLeaveModalOpen(false)}
+          onSuccess={() => { fetchData(); fetchEncodeContext(); }}
+        />
+      )}
     </div>
   );
 };
