@@ -5,7 +5,7 @@ import { useNotification } from '../context/NotificationContext';
 
 const Sidebar = ({ onLogout }) => {
   const { confirm } = useNotification();
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true); // starts minimized after each login; the toggle still expands it
 
   const handleLogout = async () => {
     const isConfirmed = await confirm(
