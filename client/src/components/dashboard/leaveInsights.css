@@ -103,7 +103,10 @@
 .li-bar-track { height: 10px; border-radius: 999px; background: #f1f5f9; overflow: hidden; }
 .li-bar-fill { display: block; height: 100%; border-radius: 999px; background: var(--success); transition: width 0.3s ease; }
 .li-bar-count { font-size: 0.8125rem; font-weight: 700; color: var(--text-main); text-align: right; font-variant-numeric: tabular-nums; }
-.li-more { font-size: 0.75rem; color: var(--text-muted); padding: 4px 6px 0; }
+/* office chart pager (shared Pagination, tightened to fit the card) */
+.li-office-pager { margin-top: 8px; padding-top: 6px; border-top: 1px solid #f1f5f9; }
+.li-office-pager > div { margin-top: 0 !important; padding: 0 6px !important; gap: 8px; flex-wrap: wrap; }
+.li-office-pager .text-small { font-size: 0.75rem; }
 
 /* list */
 .li-list { margin-top: 20px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; animation: li-in 0.2s ease both; }
