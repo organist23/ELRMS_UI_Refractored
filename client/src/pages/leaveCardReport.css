@@ -1,0 +1,52 @@
+/* Leave card top bar: year picker styled to match the buttons beside it (presentation only). */
+.lc-year-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  align-self: stretch;              /* same height as the buttons in the row */
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.lc-year-picker:hover {
+  background: var(--primary-light);
+  border-color: var(--primary);
+}
+.lc-year-picker:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+}
+.lc-year-picker select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 100%;
+  padding: 0 40px 0 44px;          /* room for the calendar icon and the arrow */
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--primary);
+  cursor: pointer;
+}
+.lc-year-icon,
+.lc-year-chevron {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;             /* clicks go to the select underneath */
+}
+.lc-year-icon { left: 16px; color: var(--accent); }
+.lc-year-chevron { right: 14px; color: var(--primary); }
+
+/* Export PDF on this bar: drop its 1.5px same-colour border (made it 2px taller than the other buttons)
+   and use the shared corner radius, so all four controls line up. Ledger Summary keeps its own style. */
+.lc-actions .btn-export,
+.lc-actions .btn-export:hover {
+  border: none;
+  border-radius: var(--radius-sm);
+}

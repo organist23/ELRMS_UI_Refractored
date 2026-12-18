@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import api from '../utils/api';
-import { Printer, ChevronLeft, Calendar, FileText, Download, FilePlus, Clock } from 'lucide-react';
+import { Printer, ChevronLeft, Calendar, FileText, Download, FilePlus, Clock, ChevronDown } from 'lucide-react';
+import './leaveCardReport.css';
 import EncodeLeaveModal from '../components/modals/EncodeLeaveModal';
 
 const LeaveCardReport = () => {
@@ -95,7 +96,7 @@ const LeaveCardReport = () => {
           </button>
         </div>
 
-        <div className="flex items-center gap-16">
+        <div className="flex items-center gap-16 lc-actions">
           {encodeEmp && (
             <button
               className="btn-primary flex items-center gap-10"
@@ -111,17 +112,17 @@ const LeaveCardReport = () => {
             </button>
           )}
 
-          <div className="flex items-center gap-10 bg-white px-16 py-10 rounded-lg shadow-sm" style={{ border: '1.5px solid var(--border)' }}>
-            <Calendar size={18} style={{ color: 'var(--accent)' }} />
+          <label className="lc-year-picker" title="Choose the leave card year">
+            <Calendar size={18} className="lc-year-icon" aria-hidden="true" />
             <select
-              className="font-bold bg-transparent outline-none cursor-pointer"
-              style={{ fontSize: '0.9rem', color: 'var(--primary)', border: 'none' }}
+              aria-label="Leave card year"
               value={year}
               onChange={(e) => setYear(parseInt(e.target.value))}
             >
               {availableYears.map(y => <option key={y} value={y}>Year {y}</option>)}
             </select>
-          </div>
+            <ChevronDown size={16} className="lc-year-chevron" aria-hidden="true" />
+          </label>
 
           <button className="btn-primary flex items-center gap-10" onClick={handlePrint}>
             <Printer size={18} /> Print Report
