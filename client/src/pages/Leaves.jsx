@@ -96,6 +96,11 @@ const Leaves = () => {
       confirmMsg = `Exigency of service: the ${Number(leave.num_days)} day(s) of Force Leave will be transferred to the VL. Proceed?`;
     }
 
+    // Force Leave approval: the days are also deducted from VL (CSC rule)
+    if (action === 'approve' && leave?.leave_type === 'Force Leave') {
+      confirmMsg = `Approve ${Number(leave.num_days)} day(s) of Force Leave? The days are deducted from both Force Leave and VL, and recorded on the leave card. Proceed?`;
+    }
+
     const isConfirmed = await confirm(confirmTitle, confirmMsg);
     if (!isConfirmed) return;
 

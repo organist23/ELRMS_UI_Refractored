@@ -102,6 +102,14 @@ router.post('/api/leaves/apply', async (req, res) => {
             }
         }
 
+        // CSC rule: Force Leave is taken from VL, so VL must also cover the days
+        if (leave_type === LEAVE_TYPES.FORCE) {
+            const vl_bal = parseFloat(balance.vacation_leave || 0);
+            if (parseFloat(num_days) > vl_bal) {
+                return res.status(400).json({ error: `Not enough VL to cover Force Leave. Force Leave is deducted from VL. Remaining VL: ${vl_bal.toFixed(3)}` });
+            }
+        }
+
         await db.execute(
             'INSERT INTO leave_applications (employee_id, leave_type, date_from, date_to, num_days, inclusive_dates, reason, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             [employee_id, leave_type, clean_from, clean_to, num_days, inclusive_dates, reason, 'Pending Approval']
@@ -149,6 +157,19 @@ router.post('/api/leaves/approve', async (req, res) => {
             [with_pay, without_pay, app_data.employee_id]
         );
 
+        // CSC rule: the paid Force Leave days are also deducted from VL (FL stays as the x/5 tally)
+        const isForceLeave = app_data.leave_type === LEAVE_TYPES.FORCE;
+        if (isForceLeave && with_pay > 0) {
+            const vl_bal = parseFloat(bal.vacation_leave || 0);
+            if (with_pay > vl_bal) {
+                throw new Error(`Approve blocked: VL (${vl_bal.toFixed(3)}) is not enough to cover ${with_pay} day(s) of Force Leave. Force Leave is deducted from VL.`);
+            }
+            await connection.execute(
+                'UPDATE leave_balances SET vacation_leave = vacation_leave - ? WHERE employee_id = ?',
+                [with_pay, app_data.employee_id]
+            );
+        }
+
         await connection.execute(
             'UPDATE leave_applications SET status = "Approved", with_pay = ?, without_pay = ? WHERE id = ?',
             [with_pay, without_pay, application_id]
@@ -170,6 +191,19 @@ router.post('/api/leaves/approve', async (req, res) => {
             remarks: app_data.reason,
             period_text: app_data.inclusive_dates,
         });
+
+        // VL card row for the Force Leave deduction. transaction_type 'FL_VL' is not one of the leave
+        // card's special types, so the card shows the VL drop (snapshot diff) under VL Absence w/ Pay,
+        // with particulars "FL - N" (text before the '('). leave_type 'VL' keeps it off the Privilege card.
+        if (isForceLeave && with_pay > 0) {
+            await insertLedgerEntry(connection, app_data.employee_id, `FL - ${fmt(with_pay)} (Force Leave deducted from VL: ${app_data.inclusive_dates})`, balanceSnapshot(b), {
+                transaction_type: 'FL_VL',
+                leave_type: 'VL',
+                deducted_with_pay: with_pay,
+                remarks: app_data.reason,
+                period_text: app_data.inclusive_dates,
+            });
+        }
 
         await connection.commit();
         res.json({ success: true });
@@ -203,6 +237,16 @@ router.post('/api/leaves/undo', async (req, res) => {
             [app_data.with_pay, app_data.without_pay, app_data.employee_id]
         );
 
+        // Force Leave: give back the VL the approval took (paid days, see /api/leaves/approve)
+        const isForceLeave = app_data.leave_type === LEAVE_TYPES.FORCE;
+        const vlRestored = isForceLeave ? parseFloat(app_data.with_pay || 0) : 0;
+        if (vlRestored > 0) {
+            await connection.execute(
+                'UPDATE leave_balances SET vacation_leave = vacation_leave + ? WHERE employee_id = ?',
+                [vlRestored, app_data.employee_id]
+            );
+        }
+
         await connection.execute('UPDATE leave_applications SET status = "Pending Approval" WHERE id = ?', [application_id]);
 
         const [new_bal] = await connection.execute('SELECT * FROM leave_balances WHERE employee_id = ?', [app_data.employee_id]);
@@ -218,6 +262,16 @@ router.post('/api/leaves/undo', async (req, res) => {
             deducted_with_pay: restoredDays,
             period_text: app_data.inclusive_dates || null,
         });
+
+        // VL card row for the restored VL (UNDO + leave_type 'VL' -> shown as VL earned)
+        if (vlRestored > 0) {
+            await insertLedgerEntry(connection, app_data.employee_id, `UNDO APPROVAL: Restored ${vlRestored} days to VL (Force Leave)`, balanceSnapshot(b), {
+                transaction_type: 'UNDO',
+                leave_type: 'VL',
+                deducted_with_pay: vlRestored,
+                period_text: app_data.inclusive_dates || null,
+            });
+        }
 
         await connection.commit();
         res.json({ success: true });
