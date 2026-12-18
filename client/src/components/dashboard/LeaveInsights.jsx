@@ -25,6 +25,7 @@ const short = (t) => ({
 }[t] || t);
 
 const PAGE_SIZE = 10; // people per list page
+const OFFICE_PAGE_SIZE = 8; // office bars per chart page
 const CACHE_MS = 5 * 60 * 1000; // reuse loaded data for 5 minutes (returning to the Dashboard is instant)
 
 // In-memory cache for this browser session only (nothing is stored on disk or on the server).
@@ -56,6 +57,7 @@ const LeaveInsights = () => {
   const [listOpen, setListOpen] = useState(false);
   const [office, setOffice] = useState(null); // office filter from the chart
   const [listPage, setListPage] = useState(1);
+  const [officePage, setOfficePage] = useState(1);
 
   const load = async (alive = { current: true }) => {
     setState(s => ({ ...s, refreshing: !s.loading, error: null }));
@@ -75,6 +77,8 @@ const LeaveInsights = () => {
 
   // a new period or office filter always starts the list on page 1
   useEffect(() => { setListPage(1); }, [mode, anchor, office]);
+  // a new period starts the office chart on page 1 (picking an office keeps the chart page)
+  useEffect(() => { setOfficePage(1); }, [mode, anchor]);
 
   const index = useMemo(() => {
     const byId = new Map(state.employees.map(e => [e.id, e]));
@@ -89,6 +93,10 @@ const LeaveInsights = () => {
   const firstRow = (page - 1) * PAGE_SIZE;
   const pageRows = people.slice(firstRow, firstRow + PAGE_SIZE);
   const maxOffice = summary.byOffice[0]?.count || 1;
+  const totalOfficePages = Math.max(1, Math.ceil(summary.byOffice.length / OFFICE_PAGE_SIZE));
+  const oPage = Math.min(officePage, totalOfficePages);
+  const firstOffice = (oPage - 1) * OFFICE_PAGE_SIZE;
+  const officeRows = summary.byOffice.slice(firstOffice, firstOffice + OFFICE_PAGE_SIZE);
   const label = periodLabel(mode, anchor);
 
   const changeMode = (m) => { setMode(m); setOffice(null); };
@@ -162,7 +170,7 @@ const LeaveInsights = () => {
                 <p className="li-chart-empty">No one is on approved leave in this {NOUN[mode]}.</p>
               ) : (
                 <ul className="li-bars">
-                  {summary.byOffice.slice(0, 8).map(o => (
+                  {officeRows.map(o => (
                     <li key={o.office}>
                       <button
                         type="button"
@@ -177,8 +185,14 @@ const LeaveInsights = () => {
                       </button>
                     </li>
                   ))}
-                  {summary.byOffice.length > 8 && <li className="li-more">+{summary.byOffice.length - 8} more offices in the list</li>}
                 </ul>
+              )}
+              {totalOfficePages > 1 && (
+                <div className="li-office-pager">
+                  <Pagination page={oPage} totalPages={totalOfficePages} loading={false} setPage={setOfficePage}>
+                    Offices {firstOffice + 1}–{firstOffice + officeRows.length} of {summary.byOffice.length}
+                  </Pagination>
+                </div>
               )}
             </div>
           </div>
