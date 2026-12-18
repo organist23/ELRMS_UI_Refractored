@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle, RotateCcw } from 'lucide-react';
 import Pagination from '../Pagination';
+import MonthClosedNote from './MonthClosedNote';
 
 // Approval Queue: "Processed Leaves" card (server-paged, Undo Approval).
 const HistoryTable = ({ filteredHistory, loading, processing, handleAction, historyPage, setHistoryPage, totalHistoryPages, totalHistoryRecords }) => (
@@ -52,7 +53,7 @@ const HistoryTable = ({ filteredHistory, loading, processing, handleAction, hist
                     )}
                   </td>
                   <td>
-                    {leave.status === 'Approved' && (
+                    {leave.status === 'Approved' && (leave.is_closed ? <MonthClosedNote /> : (
                       <button
                         className="btn-undo"
                         onClick={() => handleAction(leave.id, 'undo')}
@@ -69,7 +70,7 @@ const HistoryTable = ({ filteredHistory, loading, processing, handleAction, hist
                         <RotateCcw size={14} />
                         {leave.is_closed ? 'Undo Locked' : (processing ? '...' : 'Undo Approval')}
                       </button>
-                    )}
+                    ))}
                   </td>
                 </tr>
               ))}
