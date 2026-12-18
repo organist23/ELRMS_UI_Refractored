@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import { Users, FileClock, AlertCircle, RefreshCw, FileText } from 'lucide-react';
+import LeaveInsights from '../components/dashboard/LeaveInsights';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -142,6 +143,8 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
+
+      <LeaveInsights />
 
       <div className="premium-card">
         <div className="flex-between mb-24 gap-20">
