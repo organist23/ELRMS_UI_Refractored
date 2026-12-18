@@ -48,9 +48,14 @@ const EmployeeDetails = ({ selectedEmp, audit, yearlyHistory, navigate, handleDe
           {/* NEW: Deduct Equivalent Day Button */}
           <button
             className="btn-secondary w-full flex items-center justify-center gap-10"
-            style={{ marginTop: '10px', padding: '10px' }}
-            onClick={() => setIsTardyModalOpen(true)}
-            title="Deduct Equivalent Day from VL"
+            style={{
+              marginTop: '10px',
+              padding: '10px',
+              opacity: audit?.pendingRollover ? 0.6 : 1,
+              cursor: audit?.pendingRollover ? 'not-allowed' : 'pointer'
+            }}
+            onClick={() => !audit?.pendingRollover && setIsTardyModalOpen(true)}
+            title={audit?.pendingRollover ? "Rollover Required" : "Deduct Equivalent Day from VL"}
           >
             <Clock size={16} />
             Deduct For Tardy
@@ -59,9 +64,14 @@ const EmployeeDetails = ({ selectedEmp, audit, yearlyHistory, navigate, handleDe
           {/* Monetization: deduct monetized VL/SL days at any time */}
           <button
             className="btn-secondary w-full flex items-center justify-center gap-10"
-            style={{ marginTop: '10px', padding: '10px' }}
-            onClick={() => setIsMonetizeModalOpen(true)}
-            title="Monetize VL / SL credits"
+            style={{
+              marginTop: '10px',
+              padding: '10px',
+              opacity: audit?.pendingRollover ? 0.6 : 1,
+              cursor: audit?.pendingRollover ? 'not-allowed' : 'pointer'
+            }}
+            onClick={() => !audit?.pendingRollover && setIsMonetizeModalOpen(true)}
+            title={audit?.pendingRollover ? "Rollover Required" : "Monetize VL / SL credits"}
           >
             <Banknote size={16} />
             Monetize VL / SL

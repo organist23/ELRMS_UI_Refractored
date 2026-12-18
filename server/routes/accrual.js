@@ -2,6 +2,7 @@ const express = require('express');
 const db = require('../db');
 const { MONTH_NAMES } = require('../constants');
 const { isClosedSql } = require('../helpers/closedMonth');
+const { assertRolloverYearAllowed } = require('../helpers/rolloverGuard');
 
 const router = express.Router();
 
@@ -87,6 +88,9 @@ router.post('/api/accrual/rollover', async (req, res) => {
     const connection = await db.getConnection();
     try {
         await connection.beginTransaction();
+
+        // 0. Only a finished year can be rolled over (see helpers/rolloverGuard.js)
+        await assertRolloverYearAllowed(connection, from_year);
 
         // 1. Check if rollover already performed for this source year
         const [existing] = await connection.execute(

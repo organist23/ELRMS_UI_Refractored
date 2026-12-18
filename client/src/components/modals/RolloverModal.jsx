@@ -6,11 +6,18 @@ import { useNotification } from '../../context/NotificationContext';
 const RolloverModal = ({ onClose, onSuccess }) => {
   const { showToast, confirm } = useNotification();
   const [year, setYear] = useState(new Date().getFullYear() - 1);
+  // Only a finished year can be rolled over (the server checks this too)
+  const latestYear = new Date().getFullYear() - 1;
+  const yearTooLate = !!year && parseInt(year) > latestYear;
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!year) return;
+    if (yearTooLate) {
+      showToast(`Cannot roll over ${year} yet. A year can only be rolled over after it ends (from January 1, ${parseInt(year) + 1}).`, 'error');
+      return;
+    }
 
     const isConfirmed = await confirm(
       'Confirm Yearly Rollover',
@@ -70,7 +77,7 @@ const RolloverModal = ({ onClose, onSuccess }) => {
                   value={year} 
                   onChange={e => setYear(e.target.value)} 
                   min="2000"
-                  max="2100"
+                  max={latestYear}
                 />
                 <p className="text-small font-bold text-center mt-8 text-muted">SOURCE YEAR</p>
               </div>
@@ -86,6 +93,11 @@ const RolloverModal = ({ onClose, onSuccess }) => {
                 <p className="text-small font-bold text-center mt-8" style={{ color: 'var(--accent)' }}>TARGET YEAR</p>
               </div>
             </div>
+            {yearTooLate && (
+              <p className="text-small font-bold text-center" style={{ color: 'var(--danger)', marginTop: '12px' }}>
+                {year} has not ended yet. The latest year you can roll over is {latestYear}.
+              </p>
+            )}
           </div>
 
           <div className="flex-between" style={{ gap: '16px' }}>
@@ -94,7 +106,7 @@ const RolloverModal = ({ onClose, onSuccess }) => {
               type="submit" 
               className="btn-primary" 
               style={{ flex: 1 }}
-              disabled={loading}
+              disabled={loading || yearTooLate}
             >
               {loading ? 'Processing...' : 'Start Rollover'}
             </button>

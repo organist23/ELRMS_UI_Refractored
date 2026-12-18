@@ -4,6 +4,7 @@ import api from '../utils/api';
 import { Users, FileClock, AlertCircle, RefreshCw, FileText } from 'lucide-react';
 import LeaveInsights from '../components/dashboard/LeaveInsights';
 import '../components/dashboard/dashboardCompact.css';
+import RolloverReminder from '../components/dashboard/RolloverReminder';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -29,6 +30,20 @@ const Dashboard = () => {
 
   useEffect(() => {
     fetchAudit();
+  }, []);
+
+  // Re-check the system audit when the window comes back into view, and every 10 minutes,
+  // so the rollover banner/reminder appears even if the app stays open over New Year.
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') fetchAudit(); };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    const timer = setInterval(fetchAudit, 10 * 60 * 1000);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+      clearInterval(timer);
+    };
   }, []);
 
 
@@ -127,6 +142,8 @@ const Dashboard = () => {
           )}
         </div>
       )}
+
+      <RolloverReminder audit={audit} pendingApproval={stats.pendingApproval} />
 
       <div className="stat-grid dash-stats">
         <div className="premium-card stat-card">

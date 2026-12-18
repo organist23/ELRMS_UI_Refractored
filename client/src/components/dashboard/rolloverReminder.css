@@ -1,0 +1,82 @@
+/* Dashboard: December rollover reminder (presentation only). */
+
+.premium-card.rr-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  background: #eff6ff;
+  border: 1.5px solid #bfdbfe;
+  box-shadow: none;
+}
+
+.rr-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #fff;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rr-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.rr-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rr-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #1d4ed8;
+}
+
+.rr-chip {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  background: #dbeafe;
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.rr-text {
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: #334155;
+  margin-top: 2px;
+}
+
+.rr-checklist {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+  padding: 0;
+}
+
+.rr-checklist li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #b45309;
+}
+
+.rr-checklist li.is-done {
+  color: #047857;
+}
