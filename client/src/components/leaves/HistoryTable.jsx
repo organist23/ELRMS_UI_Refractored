@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCircle, RotateCcw } from 'lucide-react';
 import Pagination from '../Pagination';
 import MonthClosedNote from './MonthClosedNote';
+import EmployeeLink from './EmployeeLink';
 
 // Approval Queue: "Processed Leaves" card (server-paged, Undo Approval).
 const HistoryTable = ({ filteredHistory, loading, processing, handleAction, historyPage, setHistoryPage, totalHistoryPages, totalHistoryRecords }) => (
@@ -39,7 +40,7 @@ const HistoryTable = ({ filteredHistory, loading, processing, handleAction, hist
                       {leave.status}
                     </span>
                   </td>
-                  <td className="font-bold">{leave.full_name}</td>
+                  <td className="font-bold"><EmployeeLink leave={leave} /></td>
                   <td className="text-small">
                     <div className="font-bold" style={{ color: 'var(--primary)' }}>{leave.leave_type} • {Number(leave.num_days)} Days</div>
                     <div className="text-muted font-bold" style={{ fontSize: '0.7rem' }}>{leave.inclusive_dates}</div>
