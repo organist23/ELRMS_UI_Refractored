@@ -4,7 +4,7 @@ import PrivilegeTiles from '../PrivilegeTiles';
 
 // Employee Management: right card with the selected employee's details, actions and leave credits.
 const EmployeeDetails = ({ selectedEmp, audit, yearlyHistory, navigate, handleDeleteEmployee, setIsEditModalOpen, setIsLeaveModalOpen, setIsTardyModalOpen, setIsMonetizeModalOpen }) => (
-  <div className="premium-card" style={{ height: 'fit-content', position: 'sticky', top: '40px', padding: '32px' }}>
+  <div className="premium-card" style={{ height: 'fit-content', position: 'sticky', top: '40px', padding: '24px' }}>
     {selectedEmp ? (
       <div>
         <div className="flex-between mb-24">
@@ -68,7 +68,7 @@ const EmployeeDetails = ({ selectedEmp, audit, yearlyHistory, navigate, handleDe
           </button>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px 12px', marginBottom: '32px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 12px', marginBottom: '20px', overflowWrap: 'anywhere' }}>
           <div className="info-item">
             <label className="label" style={{ fontSize: '0.6rem', opacity: 0.7 }}>Civil Status</label>
             <span className="font-bold" style={{ fontSize: '0.85rem' }}>{selectedEmp.civil_status || 'N/A'}</span>
@@ -98,33 +98,25 @@ const EmployeeDetails = ({ selectedEmp, audit, yearlyHistory, navigate, handleDe
         <h4 className="font-bold mb-12" style={{ fontSize: '0.75rem', color: 'var(--secondary)', borderBottom: '1px solid var(--border)', paddingBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.08em', opacity: 0.8 }}>Leave Credits</h4>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <div style={{ background: 'var(--primary-light)', padding: '12px 16px', borderRadius: '10px', border: '1px solid var(--border)' }}>
-            <div className="flex-between mb-4">
-              <span className="font-bold" style={{ fontSize: '0.75rem', color: 'var(--secondary)' }}>Vacation Leave (VL)</span>
-              <span className="font-bold" style={{ fontSize: '1.15rem', color: 'var(--primary)' }}>{parseFloat(selectedEmp.vacation_leave || 0).toFixed(3)}</span>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px' }}>
+            <div style={{ background: 'var(--primary-light)', padding: '8px 12px', borderRadius: '10px', border: '1px solid var(--border)' }}>
+              <span className="font-bold" style={{ display: 'block', fontSize: '0.7rem', color: 'var(--secondary)' }}>Vacation Leave (VL)</span>
+              <span className="font-bold" style={{ display: 'block', fontSize: '1.15rem', lineHeight: 1.25, color: 'var(--primary)' }}>{parseFloat(selectedEmp.vacation_leave || 0).toFixed(3)}</span>
             </div>
-            <div className="flex-between text-small text-muted font-bold" style={{ fontSize: '0.7rem' }}>
-              <span style={{ opacity: 0.7 }}>Forwarded: {parseFloat(selectedEmp.forwarded_vl || 0).toFixed(3)}</span>
+
+            <div style={{ background: 'var(--primary-light)', padding: '8px 12px', borderRadius: '10px', border: '1px solid var(--border)' }}>
+              <span className="font-bold" style={{ display: 'block', fontSize: '0.7rem', color: 'var(--secondary)' }}>Sick Leave (SL)</span>
+              <span className="font-bold" style={{ display: 'block', fontSize: '1.15rem', lineHeight: 1.25, color: 'var(--primary)' }}>{parseFloat(selectedEmp.sick_leave || 0).toFixed(3)}</span>
             </div>
           </div>
 
-          <div style={{ background: 'var(--primary-light)', padding: '12px 16px', borderRadius: '10px', border: '1px solid var(--border)' }}>
-            <div className="flex-between mb-4">
-              <span className="font-bold" style={{ fontSize: '0.75rem', color: 'var(--secondary)' }}>Sick Leave (SL)</span>
-              <span className="font-bold" style={{ fontSize: '1.15rem', color: 'var(--primary)' }}>{parseFloat(selectedEmp.sick_leave || 0).toFixed(3)}</span>
-            </div>
-            <div className="flex-between text-small text-muted font-bold" style={{ fontSize: '0.7rem' }}>
-              <span style={{ opacity: 0.7 }}>Forwarded: {parseFloat(selectedEmp.forwarded_sl || 0).toFixed(3)}</span>
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px' }}>
             <PrivilegeTiles
               employee={selectedEmp}
               allDefaultZero
-              tileStyle={{ padding: '8px 12px', border: '1px solid var(--border)', borderRadius: '8px' }}
-              labelStyle={{ fontSize: '0.55rem', opacity: 0.7 }}
-              valueStyle={{ fontSize: '0.9rem' }}
+              tileStyle={{ padding: '6px 10px', border: '1px solid var(--border)', borderRadius: '8px', minWidth: 0 }}
+              labelStyle={{ fontSize: '0.55rem', opacity: 0.7, lineHeight: 1.2 }}
+              valueStyle={{ fontSize: '0.85rem' }}
             />
           </div>
 
