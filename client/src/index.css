@@ -1117,6 +1117,35 @@ input[type=number] {
   white-space: nowrap;
 }
 
+/* Narrow list (follows the list card's own width, not the window):
+   headers never wrap; Office hides first, then Position, so EID + Name + Status stay readable.
+   Both are still shown in the employee details panel. */
+.emp-table thead th {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.data-table-container:has(> .emp-table) {
+  container-type: inline-size;
+}
+
+@container (max-width: 620px) {
+  .emp-table .emp-col-office,
+  .emp-table th:nth-child(4),
+  .emp-table td:nth-child(4) { display: none; }
+  .emp-table .emp-col-position { width: 24%; }
+  .emp-table .emp-col-status { width: 104px; }
+  .emp-table thead th,
+  .emp-table tbody td { padding-left: 10px; padding-right: 8px; }
+}
+
+@container (max-width: 520px) {
+  .emp-table .emp-col-position,
+  .emp-table th:nth-child(3),
+  .emp-table td:nth-child(3) { display: none; }
+}
+
 .employee-layout-grid > div:first-child .data-table-container::-webkit-scrollbar {
   width: 5px;
 }
