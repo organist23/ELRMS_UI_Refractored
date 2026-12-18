@@ -6,6 +6,7 @@ import PendingTable from '../components/leaves/PendingTable';
 import HistoryTable from '../components/leaves/HistoryTable';
 import TardyTable from '../components/leaves/TardyTable';
 import { useNotification } from '../context/NotificationContext';
+import './approvalQueue.css';
 
 const Leaves = () => {
   const location = useLocation(); // Used to detect page navigation and re-sync is_closed state
@@ -161,7 +162,7 @@ const Leaves = () => {
   if (isInitialLoad) return <div style={{ padding: '48px', textAlign: 'center', color: 'var(--secondary)' }}>Loading Queue...</div>;
 
   return (
-    <div className="fade-in">
+    <div className="fade-in approval-queue">
       <header className="flex-between mb-40">
         <div>
           <h1 className="font-bold mb-8" style={{ fontSize: '2.25rem' }}>Approval Queue</h1>
