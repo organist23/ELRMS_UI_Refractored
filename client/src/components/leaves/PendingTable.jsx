@@ -1,25 +1,9 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Clock } from 'lucide-react';
 import MonthClosedNote from './MonthClosedNote';
-import './pendingTable.css';
+import EmployeeLink from './EmployeeLink';
 
 // Approval Queue: "Pending Requests" card (Approve / Disapprove).
-
-// Employee name that opens their leave card (navigation only).
-const EmployeeLink = ({ leave }) => {
-  const navigate = useNavigate();
-  return (
-    <button
-      type="button"
-      className="queue-emp-link"
-      onClick={() => navigate(`/employees/${encodeURIComponent(leave.employee_id)}/leave-card`)}
-      title={`Open ${leave.full_name}'s leave card`}
-    >
-      {leave.full_name}
-    </button>
-  );
-};
 const PendingTable = ({ filteredPending, loading, processing, handleAction }) => (
   <div className="premium-card mb-40">
     <h3 className="flex items-center gap-10 mb-24 font-bold" style={{ fontSize: '1.25rem' }}>
