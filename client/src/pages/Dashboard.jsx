@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import { Users, FileClock, AlertCircle, RefreshCw, FileText } from 'lucide-react';
 import LeaveInsights from '../components/dashboard/LeaveInsights';
+import '../components/dashboard/dashboardCompact.css';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -85,12 +86,12 @@ const Dashboard = () => {
 
       {/* System Audit Alerts */}
       {audit && (audit.pendingAccrual || audit.pendingRollover) && (
-        <div className="mb-40 flex flex-col gap-16">
+        <div className="dash-notices flex flex-col">
           {audit.pendingRollover && (
-            <div className="premium-card flex items-center gap-24 p-24" style={{ background: 'var(--accent-light)', border: '1.5px solid var(--accent)', boxShadow: 'none' }}>
+            <div className="premium-card dash-notice flex items-center" style={{ background: 'var(--accent-light)', border: '1.5px solid var(--accent)', boxShadow: 'none' }}>
               <div className="flex items-center gap-20">
                 <div className="icon-box" style={{ background: 'white', color: 'var(--accent)' }}>
-                   <RefreshCw size={24} />
+                   <RefreshCw size={18} />
                 </div>
                 <div>
                   <h4 className="font-bold" style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--accent)' }}>Annual System Maintenance</h4>
@@ -110,10 +111,10 @@ const Dashboard = () => {
           )}
 
           {audit.pendingAccrual && (
-            <div className="premium-card flex items-center gap-24 p-24" style={{ background: '#f8fafc', border: '1.5px solid #cbd5e1', boxShadow: 'none' }}>
+            <div className="premium-card dash-notice flex items-center" style={{ background: '#f8fafc', border: '1.5px solid #cbd5e1', boxShadow: 'none' }}>
               <div className="flex items-center gap-20">
                 <div className="icon-box" style={{ background: 'white', color: '#64748b' }}>
-                   <FileText size={24} />
+                   <FileText size={18} />
                 </div>
                 <div>
                   <h4 className="font-bold" style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#475569' }}>Monthly Credit Update</h4>
@@ -127,19 +128,19 @@ const Dashboard = () => {
         </div>
       )}
 
-      <div className="stat-grid">
+      <div className="stat-grid dash-stats">
         <div className="premium-card stat-card">
-          <div className="icon-box icon-blue"><Users size={24} /></div>
+          <div className="icon-box icon-blue"><Users size={20} /></div>
           <div>
             <p className="text-small text-muted font-bold" style={{ textTransform: 'uppercase' }}>Total Employees</p>
-            <h3 style={{ fontSize: '1.75rem', fontWeight: '800' }}>{stats.totalEmployees}</h3>
+            <h3 style={{ fontSize: '1.5rem', fontWeight: '800', lineHeight: 1.1 }}>{stats.totalEmployees}</h3>
           </div>
         </div>
         <div className="premium-card stat-card">
-          <div className="icon-box icon-yellow"><FileClock size={24} /></div>
+          <div className="icon-box icon-yellow"><FileClock size={20} /></div>
           <div>
             <p className="text-small text-muted font-bold" style={{ textTransform: 'uppercase' }}>Pending Approval</p>
-            <h3 style={{ fontSize: '1.75rem', fontWeight: '800' }}>{stats.pendingApproval}</h3>
+            <h3 style={{ fontSize: '1.5rem', fontWeight: '800', lineHeight: 1.1 }}>{stats.pendingApproval}</h3>
           </div>
         </div>
       </div>
