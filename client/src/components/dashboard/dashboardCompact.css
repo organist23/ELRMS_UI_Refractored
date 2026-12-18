@@ -1,0 +1,58 @@
+/* Dashboard: compact notices and stat tiles (presentation only). */
+
+.dash-notices {
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.premium-card.dash-notice {
+  padding: 10px 16px;
+  gap: 16px;
+}
+
+.dash-notice > .flex {
+  gap: 12px;
+}
+
+.dash-notice .icon-box {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+.dash-notice h4 {
+  font-size: 0.7rem !important;
+  line-height: 1.3;
+}
+
+.dash-notice p {
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.dash-notice .btn-primary {
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
+
+.stat-grid.dash-stats {
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.dash-stats .premium-card.stat-card {
+  padding: 14px 18px;
+  gap: 14px;
+}
+
+.dash-stats .icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+}
+
+.dash-stats .stat-card p {
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
