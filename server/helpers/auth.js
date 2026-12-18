@@ -14,7 +14,8 @@ const failures = new Map();   // key -> { count, lockedUntil }
 
 // Requests that work without a session: logging in, the database check on the login screen, and
 // the password reset (which is protected by the recovery code instead).
-const PUBLIC = new Set(['POST /api/login', 'GET /api/ping', 'PUT /api/auth/reset-password']);
+// HEAD /api/ping is the GET ping without a body; startup tools (wait-on in electron:dev) use it.
+const PUBLIC = new Set(['POST /api/login', 'GET /api/ping', 'HEAD /api/ping', 'PUT /api/auth/reset-password']);
 
 function createSession(username) {
     const token = crypto.randomBytes(32).toString('hex');

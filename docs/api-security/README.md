@@ -36,7 +36,7 @@ Everything else works exactly as before: same screens, same numbers, same rules.
 | Fix | Where |
 |---|---|
 | The server accepts connections from **this device only** (`127.0.0.1`). The app always calls its own server (`localhost:5000`), so every installed device keeps working on its own. The MySQL connection is outgoing and is not affected, even if MySQL is on another PC | `server/index.js` (`HOST`, default `127.0.0.1`) |
-| Every API request needs a session token, except login, the database check on the login screen, and the password reset (protected by the recovery code) | `server/helpers/auth.js` (`requireAuth`), mounted in `server/index.js` |
+| Every API request needs a session token, except login, the database check on the login screen (`GET` and `HEAD /api/ping`; `npm run electron:dev` waits for the server with a `HEAD` request), and the password reset (protected by the recovery code) | `server/helpers/auth.js` (`requireAuth`), mounted in `server/index.js` |
 | Login returns a random 64-character token inside the user object the app already stores | `server/routes/auth.js` |
 | The app sends the token with every request and returns to login on 401 | `client/src/utils/api.js`, `App.jsx` (logout), `Settings.jsx` (backup download) |
 | Only the app's own page may call the API from a browser: `http://localhost:5173` (development) and the installed app (`file://`, sent as Origin `null`) | `server/helpers/auth.js` (`corsOptions`) |
