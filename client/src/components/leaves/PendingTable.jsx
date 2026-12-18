@@ -99,6 +99,7 @@ const PendingTable = ({ filteredPending, loading, processing, handleAction }) =>
             ))}
           </tbody>
         </table>
+        <p className="queue-count text-small text-muted font-bold">{filteredPending.length} pending {filteredPending.length === 1 ? 'request' : 'requests'}</p>
       </div>
     ) : (
       <div style={{ textAlign: 'center', padding: '60px 0' }}>

@@ -78,11 +78,13 @@ const HistoryTable = ({ filteredHistory, loading, processing, handleAction, hist
           </table>
         </div>
 
-        {/* History Pagination Controls */}
-        {totalHistoryPages > 1 && (
+        {/* History Pagination Controls (one page: the count alone, so it is always visible) */}
+        {totalHistoryPages > 1 ? (
           <Pagination page={historyPage} totalPages={totalHistoryPages} loading={loading} setPage={setHistoryPage}>
             Showing {filteredHistory.length} of {totalHistoryRecords} records
           </Pagination>
+        ) : (
+          <p className="queue-count text-small text-muted font-bold">Showing {filteredHistory.length} of {totalHistoryRecords} {totalHistoryRecords === 1 ? 'record' : 'records'}</p>
         )}
       </>
     ) : (

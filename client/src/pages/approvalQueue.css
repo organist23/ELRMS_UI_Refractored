@@ -53,3 +53,9 @@
 .approval-queue .premium-card > .flex-between.mt-24 {
   margin-top: 10px;
 }
+
+/* record count under each list (shown even when there is only one page) */
+.queue-count {
+  margin: 10px 0 0;
+  padding: 0 8px;
+}
