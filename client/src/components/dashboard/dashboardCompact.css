@@ -56,3 +56,12 @@
   letter-spacing: 0.04em;
   margin-bottom: 2px;
 }
+
+/* Recent Ledger Activity: compact one-line rows (presentation only). */
+.premium-card.dash-ledger { padding: 16px 20px; }
+.dash-ledger-head { margin-bottom: 10px; }
+.dash-ledger-head h3 { font-size: 1rem; }
+.dash-ledger .data-table th { padding: 9px 14px; font-size: 0.7rem; }
+.dash-ledger .data-table td { padding: 7px 14px; font-size: 0.8125rem; }
+.dash-ledger-tx { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.dash-ledger .badge { padding: 2px 10px; }

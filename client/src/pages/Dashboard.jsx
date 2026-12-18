@@ -164,9 +164,9 @@ const Dashboard = () => {
 
       <LeaveInsights />
 
-      <div className="premium-card">
-        <div className="flex-between mb-24 gap-20">
-          <h3 className="font-bold" style={{ fontSize: '1.25rem' }}>Recent Ledger Activity</h3>
+      <div className="premium-card dash-ledger">
+        <div className="flex-between gap-20 dash-ledger-head">
+          <h3 className="font-bold">Recent Ledger Activity</h3>
         </div>
 
         <div className="data-table-container">
@@ -187,12 +187,14 @@ const Dashboard = () => {
                   </td>
                   <td className="font-bold">{item.full_name}</td>
                   <td>
-                    <div style={{ fontWeight: '600', color: 'var(--primary)', marginBottom: '4px' }}>
-                      {(item.transaction_desc || '').replace(/\.000/g, '')}
-                    </div>
-                    <div style={{ display: 'flex', gap: '12px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                      <span>VL: <strong>{Number(item.vl_bal)}</strong></span>
-                      <span>SL: <strong>{Number(item.sl_bal)}</strong></span>
+                    <div className="dash-ledger-tx">
+                      <div style={{ fontWeight: '600', color: 'var(--primary)' }}>
+                        {(item.transaction_desc || '').replace(/\.000/g, '')}
+                      </div>
+                      <div style={{ display: 'flex', gap: '12px', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        <span>VL: <strong>{Number(item.vl_bal)}</strong></span>
+                        <span>SL: <strong>{Number(item.sl_bal)}</strong></span>
+                      </div>
                     </div>
                   </td>
                   <td>
