@@ -1,0 +1,121 @@
+/* Monthly credits section (Employees page): minimizable wrapper around the reminder + Generate panel. */
+
+.mcs {
+  margin-bottom: 28px;
+}
+
+/* header row: title + status chip on the left, Minimize / Show on the right */
+.mcs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  margin-bottom: 8px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  transition: background-color 0.2s ease, border-color 0.2s ease, padding 0.2s ease, margin 0.2s ease;
+}
+
+/* minimized: the header itself becomes the compact card */
+.mcs.is-minimized .mcs-bar {
+  margin-bottom: 0;
+  padding: 4px 8px 4px 12px;
+  background: #fff;
+  border-color: var(--border);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.mcs-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mcs-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--secondary);
+  white-space: nowrap;
+}
+
+.mcs-period { color: var(--text-main); }
+
+.mcs-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mcs-chip.is-info  { background: #dbeafe; color: #1d4ed8; }
+.mcs-chip.is-warn  { background: #fef3c7; color: #b45309; }
+.mcs-chip.is-done  { background: var(--success-light); color: #047857; }
+.mcs-chip.is-muted { background: #f1f5f9; color: #475569; }
+/* the chip summarizes the hidden panels, so it is only shown while minimized */
+.mcs:not(.is-minimized) .mcs-chip { display: none; }
+
+.mcs-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.mcs-toggle:hover { background: #f1f5f9; border-color: var(--border); color: var(--text-main); }
+
+.mcs-toggle:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* body: slides open/closed without measuring heights */
+.mcs-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
+}
+.mcs.is-minimized .mcs-body {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+/* overflow is clipped for the slide; the padding keeps the panels' shadows visible */
+.mcs-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding: 3px;
+  margin: -3px;
+}
+
+/* the wrapped panels keep their look; only the spacing between them is tightened */
+.mcs-inner > .cg-notice { margin-bottom: 12px; }
+.mcs-inner > .mb-40 { margin-bottom: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mcs-bar, .mcs-body, .mcs-toggle { transition: none; }
+}

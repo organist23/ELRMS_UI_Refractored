@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import { UserPlus } from 'lucide-react';
 import MonthlyCreditsPanel from '../components/employees/MonthlyCreditsPanel';
+import MonthlyCreditsSection from '../components/employees/MonthlyCreditsSection';
 import { CreditGuardNotice, CreditGuardModal, guardIssues } from '../components/employees/CreditGuard';
 import EmployeeList from '../components/employees/EmployeeList';
 import EmployeeDetails from '../components/employees/EmployeeDetails';
@@ -188,18 +189,21 @@ const Employees = () => {
         </div>
       </header>
 
-      {/* Monthly credits reminder — right under the page title */}
-      <CreditGuardNotice audit={audit} precheck={precheck} onReview={() => navigate('/leaves')} />
+      {/* Monthly credits (reminder + Generate box), minimizable by the admin — UI wrapper only */}
+      <MonthlyCreditsSection audit={audit} precheck={precheck}>
+        {/* Monthly credits reminder — right under the page title */}
+        <CreditGuardNotice audit={audit} precheck={precheck} onReview={() => navigate('/leaves')} />
 
-      {/* Accrual Control Box */}
-      <MonthlyCreditsPanel
-        accrualMonth={accrualMonth}
-        accrualYear={accrualYear}
-        isGenerating={isGenerating}
-        audit={audit}
-        precheck={precheck}
-        handleGenerateCredits={handleGenerateCredits}
-      />
+        {/* Accrual Control Box */}
+        <MonthlyCreditsPanel
+          accrualMonth={accrualMonth}
+          accrualYear={accrualYear}
+          isGenerating={isGenerating}
+          audit={audit}
+          precheck={precheck}
+          handleGenerateCredits={handleGenerateCredits}
+        />
+      </MonthlyCreditsSection>
       {isGuardOpen && precheck && (
         <CreditGuardModal
           precheck={precheck}
