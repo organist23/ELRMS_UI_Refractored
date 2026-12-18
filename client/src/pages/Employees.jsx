@@ -124,6 +124,12 @@ const Employees = () => {
     state: { employeesView: { selectedEmp, page: currentPage, search: debouncedSearch } }
   });
 
+  // Double-clicking a row in the list opens that employee's leave card (same route and same
+  // remembered view as the leave card button in the details panel). UI shortcut only.
+  const openLeaveCard = (emp) => navigate(`/employees/${emp.id}/leave-card`, {
+    state: { employeesView: { selectedEmp: emp, page: currentPage, search: debouncedSearch } }
+  });
+
   // After restoring: scroll the selected row into view once the list has loaded,
   // and drop the history state so a page reload starts fresh as before.
   const scrollToSelectedRef = useRef(!!restoreView);
@@ -249,6 +255,7 @@ const Employees = () => {
           totalEmployees={totalEmployees}
           selectedEmp={selectedEmp}
           setSelectedEmp={setSelectedEmp}
+          onOpenLeaveCard={openLeaveCard}
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalPages={totalPages}

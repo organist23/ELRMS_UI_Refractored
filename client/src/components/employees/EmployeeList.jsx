@@ -3,7 +3,7 @@ import { Search, Users, X } from 'lucide-react';
 import Pagination from '../Pagination';
 
 // Employee Management: left card with search box, employee table and pager.
-const EmployeeList = ({ search, setSearch, debouncedSearch, filtered, employees, totalEmployees, selectedEmp, setSelectedEmp, currentPage, setCurrentPage, totalPages, loading }) => (
+const EmployeeList = ({ search, setSearch, debouncedSearch, filtered, employees, totalEmployees, selectedEmp, setSelectedEmp, onOpenLeaveCard, currentPage, setCurrentPage, totalPages, loading }) => (
   <div className="premium-card">
     <div className="form-group mb-24">
       <div style={{ position: 'relative' }}>
@@ -62,6 +62,8 @@ const EmployeeList = ({ search, setSearch, debouncedSearch, filtered, employees,
               <tr
                 key={emp.id}
                 onClick={() => setSelectedEmp(emp)}
+                onDoubleClick={onOpenLeaveCard ? () => { window.getSelection()?.removeAllRanges(); onOpenLeaveCard(emp); } : undefined}
+                title={onOpenLeaveCard ? 'Click to select · Double-click to open the leave card' : undefined}
                 className={`clickable-row emp-row${selectedEmp?.id === emp.id ? ' is-selected' : ''}`}
               >
                 <td className="emp-cell emp-id" title={emp.id}>{emp.id}</td>
