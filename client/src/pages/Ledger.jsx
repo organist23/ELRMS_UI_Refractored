@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { History as HistoryIcon, Clock } from 'lucide-react';
 import Pagination from '../components/Pagination';
+import './ledgerHistory.css';
 
 const Ledger = () => {
   const [history, setHistory] = useState([]);
@@ -68,7 +69,7 @@ const Ledger = () => {
   if (loading && history.length === 0) return <div className="loading-state">Loading Ledger...</div>;
 
   return (
-    <div className="fade-in">
+    <div className="fade-in ledger-history">
       <header className="mb-40">
         <h1 className="font-bold mb-8" style={{ fontSize: '2.25rem' }}>Ledger History</h1>
         <p className="text-muted">Complete audit trail of all leave-related transactions and balance adjustments.</p>
@@ -146,12 +147,14 @@ const Ledger = () => {
                   <td className="text-small font-bold">{item.employee_id}</td>
                   <td className="font-bold">{item.full_name}</td>
                   <td>
-                    <div className="font-bold text-primary mb-4">
-                      {(item.transaction_desc || '').replace(/\.000/g, '')}
-                    </div>
-                    <div className="flex gap-12 text-small text-muted">
-                      <span>VL Bal: <strong>{Number(item.vl_bal)}</strong></span>
-                      <span>SL Bal: <strong>{Number(item.sl_bal)}</strong></span>
+                    <div className="lh-tx">
+                      <div className="font-bold text-primary">
+                        {(item.transaction_desc || '').replace(/\.000/g, '')}
+                      </div>
+                      <div className="flex gap-12 text-small text-muted">
+                        <span>VL Bal: <strong>{Number(item.vl_bal)}</strong></span>
+                        <span>SL Bal: <strong>{Number(item.sl_bal)}</strong></span>
+                      </div>
                     </div>
                   </td>
                   <td>
@@ -173,11 +176,13 @@ const Ledger = () => {
           </table>
         </div>
 
-        {/* Elegant Pagination Switcher */}
-        {totalPages > 1 && (
+        {/* Elegant Pagination Switcher (one page: the count alone, so it is always visible) */}
+        {totalPages > 1 ? (
           <Pagination page={page} totalPages={totalPages} loading={loading} setPage={setPage}>
             Showing {history.length} of {total} records (Page {page} of {totalPages})
           </Pagination>
+        ) : history.length > 0 && (
+          <p className="lh-count text-small text-muted font-bold">Showing {history.length} of {total} {total === 1 ? 'record' : 'records'}</p>
         )}
       </div>
     </div>
