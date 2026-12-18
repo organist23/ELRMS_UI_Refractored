@@ -1,6 +1,7 @@
 import React from 'react';
 import { Clock, RotateCcw, RotateCw } from 'lucide-react';
 import Pagination from '../Pagination';
+import MonthClosedNote from './MonthClosedNote';
 
 // Approval Queue: "Tardy Deductions" card (client-paged, Undo / Redo Deduction).
 const TardyTable = ({ filteredTardy, paginatedTardy, totalTardyPages, tardyPage, setTardyPage, search, loading, processing, handleTardyAction }) => (
@@ -67,7 +68,7 @@ const TardyTable = ({ filteredTardy, paginatedTardy, totalTardyPages, tardyPage,
                     )}
                   </td>
                   <td>
-                    {tardy.status === 'Deducted' ? (
+                    {tardy.is_closed ? <MonthClosedNote /> : tardy.status === 'Deducted' ? (
                       <button
                         className="btn-undo"
                         onClick={() => handleTardyAction(tardy.id, 'undo')}

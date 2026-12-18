@@ -1,5 +1,6 @@
 import React from 'react';
 import { Clock } from 'lucide-react';
+import MonthClosedNote from './MonthClosedNote';
 
 // Approval Queue: "Pending Requests" card (Approve / Disapprove).
 const PendingTable = ({ filteredPending, loading, processing, handleAction }) => (
@@ -38,6 +39,7 @@ const PendingTable = ({ filteredPending, loading, processing, handleAction }) =>
                   <div className="text-small font-bold" style={{ color: 'var(--accent)', opacity: 0.8 }}>{leave.inclusive_dates}</div>
                 </td>
                 <td>
+                  {leave.is_closed ? <MonthClosedNote /> : (
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <button 
                       className="btn-primary" 
@@ -74,6 +76,7 @@ const PendingTable = ({ filteredPending, loading, processing, handleAction }) =>
                       {leave.is_closed ? 'Reject Locked' : (processing ? '...' : 'Disapprove')}
                     </button>
                   </div>
+                  )}
                 </td>
               </tr>
             ))}
