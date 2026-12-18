@@ -1004,14 +1004,15 @@ input[type=number] {
 .emp-table {
   table-layout: fixed;
   border-collapse: separate;
-  border-spacing: 0 6px;
+  border-spacing: 0 4px;
 }
 
-.emp-col-id { width: 17%; }
-.emp-col-name { width: 33%; }
+/* EID: fixed width that fits the longest IDs (13 chars, e.g. "EMP- 2016-035"); Name takes the rest */
+.emp-col-id { width: 120px; }
+.emp-col-name { width: auto; }
 .emp-col-position { width: 20%; }
-.emp-col-office { width: 13%; }
-.emp-col-status { width: 17%; }
+.emp-col-office { width: 14%; }
+.emp-col-status { width: 16%; }
 
 .emp-table thead th {
   position: sticky;
@@ -1024,7 +1025,7 @@ input[type=number] {
 }
 
 .emp-table tbody td {
-  padding: 10px 12px;
+  padding: 7px 12px;
   background: var(--white);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border) !important;
@@ -1060,14 +1061,19 @@ input[type=number] {
   background: #eef2f7;
 }
 
-/* selected row: rounded navy outline + soft tint */
+/* selected row: rounded green outline + soft green tint */
 .emp-table tbody tr.emp-row.is-selected td {
-  background: #eef2ff;
-  border-color: var(--primary);
+  background: var(--success-light);
+  border-color: var(--success);
 }
 
 .emp-table tbody tr.emp-row.is-selected td:first-child {
-  box-shadow: inset 3px 0 0 var(--primary);
+  box-shadow: inset 3px 0 0 #059669;
+}
+
+/* keep the green status badge readable on the green row */
+.emp-table tbody tr.emp-row.is-selected .emp-badge {
+  background: var(--white);
 }
 
 .emp-cell {
@@ -1076,14 +1082,23 @@ input[type=number] {
   text-overflow: ellipsis;
 }
 
+/* EID: small, even-width digits, always shown in full */
+.emp-table tbody td.emp-id {
+  padding-left: 10px;
+  padding-right: 6px;
+  text-overflow: clip;
+}
+
 .emp-id {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
   color: var(--secondary);
 }
 
 .emp-name {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--text-main);
 }
@@ -1100,6 +1115,35 @@ input[type=number] {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Narrow list (follows the list card's own width, not the window):
+   headers never wrap; Office hides first, then Position, so EID + Name + Status stay readable.
+   Both are still shown in the employee details panel. */
+.emp-table thead th {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.data-table-container:has(> .emp-table) {
+  container-type: inline-size;
+}
+
+@container (max-width: 620px) {
+  .emp-table .emp-col-office,
+  .emp-table th:nth-child(4),
+  .emp-table td:nth-child(4) { display: none; }
+  .emp-table .emp-col-position { width: 24%; }
+  .emp-table .emp-col-status { width: 104px; }
+  .emp-table thead th,
+  .emp-table tbody td { padding-left: 10px; padding-right: 8px; }
+}
+
+@container (max-width: 520px) {
+  .emp-table .emp-col-position,
+  .emp-table th:nth-child(3),
+  .emp-table td:nth-child(3) { display: none; }
 }
 
 .employee-layout-grid > div:first-child .data-table-container::-webkit-scrollbar {
