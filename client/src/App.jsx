@@ -11,6 +11,7 @@ import LedgerSummary from './pages/LedgerSummary';
 import Settings from './pages/Settings';
 
 import { NotificationProvider } from './context/NotificationContext';
+import api, { authHeader } from './utils/api';
 
 const App = () => {
   const [user, setUser] = React.useState(JSON.parse(localStorage.getItem('admin_user')));
@@ -21,6 +22,8 @@ const App = () => {
   };
 
   const handleLogout = () => {
+    // end the session on the server too (best effort); the token is read now, before it is removed
+    api.post('/logout', null, { headers: authHeader() }).catch(() => {});
     localStorage.removeItem('admin_user');
     setUser(null);
   };

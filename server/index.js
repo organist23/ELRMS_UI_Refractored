@@ -3,12 +3,17 @@ const cors = require('cors');
 const db = require('./db');
 const bcrypt = require('bcrypt');
 const { SALT_ROUNDS } = require('./constants');
+const { requireAuth, corsOptions } = require('./helpers/auth');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+// Only this device may connect. The app always calls its own server (localhost), so other
+// computers on the network have no reason to reach it. See docs/api-security/README.md.
+const HOST = process.env.HOST || '127.0.0.1';
 
-app.use(cors());
+app.use(cors(corsOptions)); // only the app's own page may call the API from a browser
 app.use(express.json());
+app.use(requireAuth);       // every API request needs a login session, except login/ping/reset
 
 // --- AUTO-MIGRATION: Hash plain text passwords on startup ---
 async function migratePasswords() {
@@ -43,6 +48,6 @@ app.use(require('./routes/system'));
 // Start accepting requests only after the schema migrations have run (they are quick and idempotent).
 require('./helpers/migrations').runMigrations(db)
     .catch((err) => console.error('[Migration] failed:', err.message))
-    .finally(() => app.listen(PORT, () => {
+    .finally(() => app.listen(PORT, HOST, () => {
     console.log(`Server running on port ${PORT}`);
 }));
