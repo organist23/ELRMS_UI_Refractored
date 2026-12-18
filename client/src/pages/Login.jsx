@@ -17,6 +17,7 @@ const Login = ({ onLogin }) => {
   // --- Forgot Password State ---
   const [showForgot, setShowForgot] = useState(false);
   const [fpUsername, setFpUsername] = useState('');
+  const [fpRecoveryCode, setFpRecoveryCode] = useState('');
   const [fpNewPassword, setFpNewPassword] = useState('');
   const [fpConfirmPassword, setFpConfirmPassword] = useState('');
   const [fpMessage, setFpMessage] = useState({ text: '', type: '' });
@@ -71,12 +72,14 @@ const Login = ({ onLogin }) => {
       const { data } = await api.put('/auth/reset-password', {
         username: fpUsername,
         newPassword: fpNewPassword,
+        recoveryCode: fpRecoveryCode,
       });
       if (data.success) {
         setFpMessage({ text: 'Password updated successfully! You can now log in.', type: 'success' });
         setTimeout(() => {
           setShowForgot(false);
           setFpUsername('');
+          setFpRecoveryCode('');
           setFpNewPassword('');
           setFpConfirmPassword('');
           setFpMessage({ text: '', type: '' });
@@ -268,7 +271,7 @@ const Login = ({ onLogin }) => {
                   </div>
                   <div>
                     <h2 className="font-bold" style={{ fontSize: '1.25rem' }}>Reset Password</h2>
-                    <p className="text-small text-muted">Enter your username and a new password.</p>
+                    <p className="text-small text-muted">Enter your username, this device's recovery code and a new password.</p>
                   </div>
                 </div>
               </div>
@@ -291,6 +294,19 @@ const Login = ({ onLogin }) => {
                     value={fpUsername}
                     onChange={(e) => setFpUsername(e.target.value)}
                     placeholder="Enter your admin username"
+                    required
+                  />
+                </div>
+
+                <div className="form-group mb-24">
+                  <label className="label">Recovery Code</label>
+                  <input
+                    type="password"
+                    className="input-field"
+                    value={fpRecoveryCode}
+                    onChange={(e) => setFpRecoveryCode(e.target.value)}
+                    placeholder="XXXX-XXXX-XXXX-XXXX"
+                    autoComplete="off"
                     required
                   />
                 </div>

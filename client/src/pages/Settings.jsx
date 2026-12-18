@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Database, Monitor, Download, Loader2, CheckCircle2, AlertTriangle, Server, RefreshCw } from 'lucide-react';
 import { useNotification } from '../context/NotificationContext';
-import api from '../utils/api';
+import api, { authHeader } from '../utils/api';
 import RolloverModal from '../components/modals/RolloverModal';
 
 const Settings = () => {
@@ -30,7 +30,7 @@ const Settings = () => {
   const handleBackup = async () => {
     setIsBackingUp(true);
     try {
-      const response = await fetch('http://localhost:5000/api/system/backup');
+      const response = await fetch('http://localhost:5000/api/system/backup', { headers: authHeader() });
 
       if (!response.ok) {
         // The server answers { error: '...' } on failure; show that reason when available.
