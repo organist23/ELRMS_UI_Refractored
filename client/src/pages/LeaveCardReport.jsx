@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import api from '../utils/api';
 import { Printer, ChevronLeft, Calendar, FileText, Download } from 'lucide-react';
 
 const LeaveCardReport = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation(); // carries the Employees view to restore on "Back to Employees"
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [year, setYear] = useState(new Date().getFullYear());
@@ -60,7 +61,7 @@ const LeaveCardReport = () => {
     <div className="fade-in">
       {/* Action Bar (Hidden on Print) */}
       <div className="no-print flex-between mb-32">
-        <button className="btn-secondary flex items-center gap-10" onClick={() => navigate('/employees')}>
+        <button className="btn-secondary flex items-center gap-10" onClick={() => navigate('/employees', { state: { restoreEmployeesView: location.state?.employeesView } })}>
           <ChevronLeft size={18} /> Back to Employees
         </button>
 
