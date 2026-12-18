@@ -111,11 +111,13 @@ const TardyTable = ({ filteredTardy, paginatedTardy, totalTardyPages, tardyPage,
           </table>
         </div>
 
-        {/* Tardy Pagination Controls */}
-        {totalTardyPages > 1 && (
+        {/* Tardy Pagination Controls (one page: the count alone, so it is always visible) */}
+        {totalTardyPages > 1 ? (
           <Pagination page={tardyPage} totalPages={totalTardyPages} loading={loading} setPage={setTardyPage}>
             Showing {paginatedTardy.length} of {filteredTardy.length} tardy deductions
           </Pagination>
+        ) : (
+          <p className="queue-count text-small text-muted font-bold">Showing {paginatedTardy.length} of {filteredTardy.length} {filteredTardy.length === 1 ? 'tardy deduction' : 'tardy deductions'}</p>
         )}
       </>
     ) : (

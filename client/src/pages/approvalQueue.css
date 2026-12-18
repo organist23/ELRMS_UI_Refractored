@@ -1,0 +1,61 @@
+/* Approval Queue: compact lists (presentation only). Scoped to this page by .approval-queue.
+   Pending Requests, Processed Leaves and Tardy Deductions show one line per row, and each page of
+   rows is shown in full (no inner scroll box); the pager sits right below. */
+
+.approval-queue .premium-card {
+  padding: 16px 20px;
+}
+.approval-queue .premium-card.mb-40 {
+  margin-bottom: 20px;
+}
+.approval-queue .premium-card > h3 {
+  font-size: 1rem !important;
+  margin-bottom: 10px;
+}
+
+/* no inner scrolling: the whole page of rows is visible */
+.approval-queue .leaves-scroll-container {
+  max-height: none;
+  min-height: 0 !important;
+  overflow-y: visible;
+}
+
+.approval-queue .data-table th {
+  padding: 9px 14px;
+  font-size: 0.7rem;
+}
+.approval-queue .data-table td {
+  padding: 6px 14px;
+  font-size: 0.8125rem;
+}
+
+/* two-line cells (leave type + dates, days + dates, tardy + period) become one line; they wrap on narrow screens */
+.approval-queue .data-table td > div {
+  display: inline-block;
+  vertical-align: baseline;
+}
+.approval-queue .data-table td > div + div {
+  margin-left: 10px;
+}
+
+/* slimmer badges and action buttons */
+.approval-queue .data-table .badge {
+  padding: 2px 10px;
+}
+.approval-queue .data-table td button.btn-primary {
+  padding: 5px 12px !important;
+}
+.approval-queue .data-table .btn-undo {
+  padding: 3px 10px;
+}
+
+/* pager closer to the list */
+.approval-queue .premium-card > .flex-between.mt-24 {
+  margin-top: 10px;
+}
+
+/* record count under each list (shown even when there is only one page) */
+.queue-count {
+  margin: 10px 0 0;
+  padding: 0 8px;
+}
