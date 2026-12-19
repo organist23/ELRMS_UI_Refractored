@@ -1,0 +1,188 @@
+/* Settings > About (developer profile). Uses the theme variables from index.css. */
+
+.dev-card {
+  display: flex;
+  gap: 28px;
+  align-items: flex-start;
+  padding: 24px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin-bottom: 20px;
+}
+
+.dev-photo {
+  width: 136px;
+  height: 136px;
+  object-fit: cover;
+  object-position: 50% 18%;
+  border-radius: 50%;
+  border: 4px solid var(--white);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow);
+  flex-shrink: 0;
+}
+
+.dev-body { min-width: 0; flex: 1; }
+
+.dev-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.dev-name {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--primary);
+  margin-top: 2px;
+}
+
+.dev-title {
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.dev-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  word-break: break-all;
+}
+.dev-email:hover { text-decoration: underline; }
+.dev-email:focus-visible { outline: 2px solid var(--brand-olive); outline-offset: 2px; }
+
+.dev-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 18px;
+}
+
+.dev-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  text-align: left;
+  background: #f8fafc;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.dev-fact svg, .dev-email svg { flex-shrink: 0; }
+
+.dev-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
+.dev-text {
+  color: var(--text-main);
+  line-height: 1.65;
+  max-width: 70ch;
+}
+.dev-text + .dev-text { margin-top: 8px; }
+
+.dev-system {
+  padding: 24px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+
+@media (max-width: 720px) {
+  .dev-card { flex-direction: column; align-items: center; text-align: center; }
+  .dev-facts { justify-content: center; }
+}
+
+.dev-system-name {
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 4px;
+}
+
+.dev-subheading {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin: 16px 0 6px;
+}
+
+.dev-goal {
+  color: var(--text-main);
+  line-height: 1.65;
+  max-width: 75ch;
+  padding: 12px 16px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.dev-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 8px 24px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.dev-features li {
+  position: relative;
+  padding-left: 16px;
+  color: var(--text-main);
+  line-height: 1.55;
+  font-size: 0.9375rem;
+}
+
+.dev-features li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.6em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand-olive);
+}
+
+.dev-features strong { color: var(--text-main); }
+
+.dev-email-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.dev-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+.dev-copy:hover { color: var(--primary); border-color: var(--primary); }
+.dev-copy:focus-visible { outline: 2px solid var(--brand-olive); outline-offset: 2px; }

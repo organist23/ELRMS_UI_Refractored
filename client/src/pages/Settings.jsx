@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Database, Monitor, Download, Loader2, CheckCircle2, AlertTriangle, Server, RefreshCw } from 'lucide-react';
+import { Database, Monitor, Download, Loader2, CheckCircle2, AlertTriangle, Server, RefreshCw, UserRound } from 'lucide-react';
 import { useNotification } from '../context/NotificationContext';
 import api, { authHeader } from '../utils/api';
 import RolloverModal from '../components/modals/RolloverModal';
+import DeveloperProfile from '../components/settings/DeveloperProfile';
 
 const Settings = () => {
   const [activeTab, setActiveTab] = useState('database');
   const [isBackingUp, setIsBackingUp] = useState(false);
   const [isRolloverModalOpen, setIsRolloverModalOpen] = useState(false);
   const [systemStatus, setSystemStatus] = useState(null);
-  const { notify } = useNotification();
+  const { showToast } = useNotification();
 
   useEffect(() => {
     fetchStatus();
@@ -52,10 +53,10 @@ const Settings = () => {
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
 
-      notify('Success', 'Database backup downloaded successfully.', 'success');
+      showToast('Database backup downloaded successfully.', 'success');
     } catch (error) {
       console.error('Backup Error:', error);
-      notify('Error', error.message || 'Failed to generate backup.', 'error');
+      showToast(error.message || 'Failed to generate backup.', 'error');
     } finally {
       setIsBackingUp(false);
     }
@@ -64,6 +65,7 @@ const Settings = () => {
   const tabs = [
     { id: 'general', label: 'General', icon: Monitor },
     { id: 'database', label: 'Database', icon: Database },
+    { id: 'about', label: 'About', icon: UserRound },
   ];
 
   return (
@@ -92,6 +94,7 @@ const Settings = () => {
         </aside>
 
         <main className="settings-content">
+          {activeTab === 'about' && <DeveloperProfile />}
           {activeTab === 'general' && (
             <div className="settings-section animate-fade-in">
               <header className="section-header">
@@ -217,17 +220,17 @@ const Settings = () => {
         .settings-card {
           background: white;
           border-radius: var(--radius-lg);
-          box-shadow: var(--shadow-md);
+          box-shadow: var(--shadow);
           display: grid;
           grid-template-columns: 280px 1fr;
           height: 100%;
           overflow: hidden;
-          border: 1px solid var(--border-color);
+          border: 1px solid var(--border);
         }
 
         .settings-sidebar {
           background: #f8fafc;
-          border-right: 1px solid var(--border-color);
+          border-right: 1px solid var(--border);
           padding: 32px 16px;
         }
 
@@ -239,14 +242,14 @@ const Settings = () => {
 
         .sidebar-header h3 {
           margin: 0;
-          color: var(--secondary);
+          color: var(--text-main);
           font-weight: 700;
         }
 
         .sidebar-header p {
           margin: 4px 0 0;
           font-size: 0.8125rem;
-          color: var(--muted);
+          color: var(--text-muted);
         }
 
         .settings-nav {
@@ -262,7 +265,7 @@ const Settings = () => {
           padding: 12px 16px;
           background: transparent;
           border: none;
-          border-radius: var(--radius-md);
+          border-radius: var(--radius);
           color: var(--secondary);
           font-weight: 500;
           text-align: left;
@@ -293,13 +296,13 @@ const Settings = () => {
         .section-header h2 {
           margin: 0;
           font-size: 1.75rem;
-          color: var(--secondary);
+          color: var(--primary);
           font-weight: 800;
         }
 
         .section-header p {
           margin: 8px 0 0;
-          color: var(--muted);
+          color: var(--text-muted);
         }
 
         .info-grid {
@@ -311,7 +314,7 @@ const Settings = () => {
         .info-card {
           padding: 24px;
           background: white;
-          border: 1px solid var(--border-color);
+          border: 1px solid var(--border);
           border-radius: var(--radius-lg);
           display: flex;
           gap: 20px;
@@ -321,7 +324,7 @@ const Settings = () => {
         .info-icon {
           width: 54px;
           height: 54px;
-          border-radius: var(--radius-md);
+          border-radius: var(--radius);
           background: var(--primary-light);
           color: var(--primary);
           display: flex;
@@ -331,7 +334,7 @@ const Settings = () => {
 
         .info-body h4 {
           margin: 0 0 8px;
-          color: var(--secondary);
+          color: var(--text-main);
         }
 
         .status-badge {
@@ -357,16 +360,16 @@ const Settings = () => {
         /* --- Minimalist Action Row Styles --- */
         .settings-group {
           background: white;
-          border: 1px solid var(--border-color);
-          border-radius: var(--radius-md);
+          border: 1px solid var(--border);
+          border-radius: var(--radius);
           padding: 24px;
         }
 
         .group-title {
           font-size: 0.75rem;
           text-transform: uppercase;
-          letter-spacing: 0.05em;
-          color: var(--muted);
+          letter-spacing: 0.06em;
+          color: var(--accent);
           margin: 0 0 16px;
           font-weight: 700;
         }
@@ -377,9 +380,9 @@ const Settings = () => {
           align-items: center;
           gap: 24px;
           padding: 16px;
-          background: #fcfcfd;
+          background: #f8fafc;
           border-radius: var(--radius-sm);
-          border: 1px solid var(--border-color);
+          border: 1px solid var(--border);
         }
 
         .action-info {
@@ -391,27 +394,26 @@ const Settings = () => {
         .action-icon-wrapper {
           width: 40px;
           height: 40px;
-          background: white;
-          border: 1px solid var(--border-color);
+          background: var(--accent-light);
           border-radius: var(--radius-sm);
           display: flex;
           align-items: center;
           justify-content: center;
-          color: var(--secondary);
+          color: var(--accent);
           flex-shrink: 0;
         }
 
         .action-text h5 {
           margin: 0;
           font-size: 0.9375rem;
-          color: var(--secondary);
+          color: var(--text-main);
           font-weight: 600;
         }
 
         .action-text p {
           margin: 4px 0 0;
           font-size: 0.8125rem;
-          color: var(--muted);
+          color: var(--text-muted);
           line-height: 1.4;
         }
 
@@ -419,8 +421,9 @@ const Settings = () => {
           display: flex;
           align-items: center;
           gap: 8px;
+          min-height: 40px;
           padding: 10px 18px;
-          background: var(--secondary);
+          background: var(--primary);
           color: white;
           border: none;
           border-radius: var(--radius-sm);
@@ -432,7 +435,7 @@ const Settings = () => {
         }
 
         .btn-minimal:hover:not(:disabled) {
-          background: var(--primary);
+          background: var(--primary-hover);
           transform: translateY(-1px);
           box-shadow: var(--shadow-sm);
         }
@@ -448,9 +451,12 @@ const Settings = () => {
           align-items: center;
           gap: 8px;
           margin-top: 16px;
-          color: var(--muted);
-          font-size: 0.80rem;
-          padding: 0 4px;
+          color: #92400e;
+          background: var(--warning-light);
+          border: 1px solid #fde68a;
+          border-radius: var(--radius-sm);
+          font-size: 0.8125rem;
+          padding: 10px 12px;
         }
 
         .subtle-note svg {

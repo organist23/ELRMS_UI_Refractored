@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -43,6 +43,28 @@ function createWindow() {
             console.error('Frontend build not found at:', indexPath);
         }
     }
+
+    // Email links open outside the app: Gmail compose (https://mail.google.com/mail/...) in the default
+    // browser, in the Google account signed in there; mailto: in the computer's email app.
+    // Only these two are handed to the system; every other link keeps the default behaviour.
+    const isEmailLink = (url) => {
+        if (/^mailto:/i.test(url)) return true;
+        try {
+            const u = new URL(url);
+            return u.protocol === 'https:' && u.hostname === 'mail.google.com' && u.pathname.startsWith('/mail/');
+        } catch {
+            return false;
+        }
+    };
+    const openEmailLink = (url) => {
+        if (!isEmailLink(url)) return false;
+        shell.openExternal(url).catch((err) => console.error('Could not open the email app:', err));
+        return true;
+    };
+    mainWindow.webContents.setWindowOpenHandler(({ url }) => (openEmailLink(url) ? { action: 'deny' } : { action: 'allow' }));
+    mainWindow.webContents.on('will-navigate', (event, url) => {
+        if (openEmailLink(url)) event.preventDefault();
+    });
 
     mainWindow.on('closed', () => {
         mainWindow = null;
