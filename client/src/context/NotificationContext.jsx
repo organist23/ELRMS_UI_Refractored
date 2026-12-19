@@ -1,5 +1,12 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { CheckCircle, AlertCircle, Info, X, HelpCircle, RotateCcw } from 'lucide-react';
+import './notificationToast.css';
+
+const TOAST_LOOK = {
+  success: { title: 'Success', Icon: CheckCircle },
+  error: { title: 'Error', Icon: AlertCircle },
+  info: { title: 'Notice', Icon: Info },
+};
 
 const NotificationContext = createContext();
 
@@ -20,6 +27,11 @@ export const NotificationProvider = ({ children }) => {
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, duration);
+  }, []);
+
+  // Close a message early (X button); its timer still runs but finds nothing to remove.
+  const dismissToast = useCallback((id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   const confirm = useCallback((title, message) => {
@@ -63,35 +75,30 @@ export const NotificationProvider = ({ children }) => {
       {children}
 
       {/* Toast Render System */}
-      <div style={{
-        position: 'fixed',
-        bottom: '24px',
-        right: '24px',
-        zIndex: 9999,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '12px',
-        pointerEvents: 'none'
-      }}>
-        {toasts.map((toast) => (
-          <div key={toast.id} className={`glass-effect toast-item slide-in`} style={{
-            padding: '16px 20px',
-            borderRadius: '12px',
-            background: 'rgba(255, 255, 255, 0.95)',
-            boxShadow: '0 12px 32px rgba(0,0,0,0.12)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            pointerEvents: 'auto',
-            minWidth: '300px',
-            borderLeft: `4px solid ${toast.type === 'success' ? '#10b981' : toast.type === 'error' ? '#ef4444' : 'var(--brand-olive)'}`
-          }}>
-            {toast.type === 'success' && <CheckCircle size={20} color="#10b981" />}
-            {toast.type === 'error' && <AlertCircle size={20} color="#ef4444" />}
-            {toast.type === 'info' && <Info size={20} color="var(--brand-olive)" />}
-            <span style={{ fontWeight: '500', fontSize: '0.9375rem', color: '#1e293b' }}>{toast.message}</span>
-          </div>
-        ))}
+      <div className="toast-stack">
+        {toasts.map((toast) => {
+          const look = TOAST_LOOK[toast.type] || TOAST_LOOK.info;
+          const type = TOAST_LOOK[toast.type] ? toast.type : 'info';
+          return (
+            <div
+              key={toast.id}
+              className="toast-item toast-card slide-in"
+              role={type === 'error' ? 'alert' : 'status'}
+              aria-live={type === 'error' ? 'assertive' : 'polite'}
+            >
+              <span className={`toast-icon is-${type}`} aria-hidden="true">
+                <look.Icon size={18} />
+              </span>
+              <div className="toast-body">
+                <div className="toast-title">{look.title}</div>
+                <div className="toast-message">{toast.message}</div>
+              </div>
+              <button type="button" className="toast-close" onClick={() => dismissToast(toast.id)} aria-label="Close message">
+                <X size={16} />
+              </button>
+            </div>
+          );
+        })}
       </div>
 
       {/* Undo Toast with Progress Bar */}
