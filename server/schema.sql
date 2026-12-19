@@ -146,3 +146,17 @@ CREATE TABLE tardy_deductions (
     status VARCHAR(20) DEFAULT 'DEDUCTED', -- the app always writes 'Deducted' or 'Undone'
     FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 10. Correction Log (history of edits made from the Approval Queue; rows are only ever added)
+CREATE TABLE correction_log (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    record_type VARCHAR(20) NOT NULL,      -- LEAVE / TARDY / MONETIZATION
+    record_id INT NOT NULL,                -- leave_applications.id / tardy_deductions.id / ledger.id
+    employee_id VARCHAR(50) NOT NULL,
+    before_data TEXT NOT NULL,             -- old values (JSON)
+    after_data TEXT NOT NULL,              -- new values (JSON)
+    note TEXT NULL,                        -- optional reason for the correction
+    changed_by VARCHAR(50) NULL,           -- logged-in admin
+    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY correction_record (record_type, record_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

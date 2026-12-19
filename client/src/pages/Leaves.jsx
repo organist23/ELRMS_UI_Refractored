@@ -5,8 +5,28 @@ import { Search } from 'lucide-react';
 import PendingTable from '../components/leaves/PendingTable';
 import HistoryTable from '../components/leaves/HistoryTable';
 import TardyTable from '../components/leaves/TardyTable';
+import MonetizationTable from '../components/leaves/MonetizationTable';
+import EncodeLeaveModal from '../components/modals/EncodeLeaveModal';
+import EquivalentDayModal from '../components/modals/EquivalentDayModal';
+import MonetizeModal from '../components/modals/MonetizeModal';
+import CorrectionHistoryModal from '../components/leaves/CorrectionHistoryModal';
+import { toDateInputValue } from '../utils/dateInput';
+import { fetchEmployee, fetchCorrectionSummary, editPendingLeave, editApprovedLeave, editTardy, editMonetization, parseMonetizationPeriod } from '../utils/corrections';
 import { useNotification } from '../context/NotificationContext';
 import './approvalQueue.css';
+
+// leave type -> leave_balances field (same mapping as the server's helpers/leaveTypes.js)
+const LEAVE_FIELD = {
+  'Vacation Leave': 'vacation_leave',
+  'Sick Leave': 'sick_leave',
+  'Special Leave': 'special_leave',
+  'Force Leave': 'force_leave',
+  'Wellness Leave': 'wellness_leave',
+  'Solo Parent Leave': 'solo_parent_leave',
+  'Maternity Leave': 'maternity_leave',
+  'Paternity Leave': 'paternity_leave',
+  'Special Benefits for Women': 'special_benefits_for_women'
+};
 
 const Leaves = () => {
   const location = useLocation(); // Used to detect page navigation and re-sync is_closed state
@@ -28,6 +48,19 @@ const Leaves = () => {
   const [tardyPage, setTardyPage] = useState(1);
   const tardyLimit = 10;
 
+  // Monetizations (client-paged like Tardy)
+  const [monetizations, setMonetizations] = useState([]);
+  const [monetizePage, setMonetizePage] = useState(1);
+
+  // Edit (corrections): { kind: 'leave' | 'tardy' | 'monetize', record, employee }
+  const [editing, setEditing] = useState(null);
+
+  // Correction history: which records have one ("History (n)" links), and the one being viewed
+  const [historyCounts, setHistoryCounts] = useState({});
+  const [viewingHistory, setViewingHistory] = useState(null); // { type, record }
+  // keyed by employee too: after importing an older backup, a record id can belong to another employee
+  const historyCount = (type, id, employeeId) => historyCounts[`${type}:${id}:${employeeId}`] || 0;
+
   const fetchPendingAndTardy = async () => {
     setLoading(true);
     try {
@@ -44,6 +77,17 @@ const Leaves = () => {
         return { data: [] };
       });
       setTardyRecords(tardyRes.data);
+
+      // Fetch Monetizations
+      const monetizeRes = await api.get('/monetization').catch(err => {
+        console.error('Monetization fetch failed', err);
+        return { data: [] };
+      });
+      setMonetizations(monetizeRes.data);
+
+      // Correction history summary (only for the History links; the lists work without it)
+      const summary = await fetchCorrectionSummary().catch(() => []);
+      setHistoryCounts(Object.fromEntries(summary.map(r => [`${r.record_type}:${r.record_id}:${r.employee_id}`, Number(r.edits)])));
     } catch (err) {
       console.error('Critical fetch error', err);
     } finally {
@@ -83,7 +127,36 @@ const Leaves = () => {
 
   useEffect(() => {
     setTardyPage(1);
+    setMonetizePage(1);
   }, [search]);
+
+  // Open the record's form filled in. The balances shown are the ones the employee will have once
+  // the old record is taken back (approved leave / tardy / monetization), so the form's checks match
+  // what the server checks after its Undo step.
+  const openEdit = async (kind, record) => {
+    if (processing) return;
+    try {
+      setProcessing(true);
+      const emp = await fetchEmployee(record.employee_id);
+      if (!emp) throw new Error('Employee record not found.');
+      const employee = { ...emp };
+      const add = (field, days) => { employee[field] = Number(employee[field] || 0) + Number(days || 0); };
+      if (kind === 'leave' && record.status === 'Approved') {
+        const field = LEAVE_FIELD[record.leave_type];
+        if (field) add(field, record.with_pay);
+        if (record.leave_type === 'Force Leave') add('vacation_leave', record.with_pay);
+      }
+      if (kind === 'tardy') add('vacation_leave', record.deducted_with_pay ?? record.equivalent_day);
+      if (kind === 'monetize') { add('vacation_leave', record.vl); add('sick_leave', record.sl); }
+      setEditing({ kind, record, employee });
+    } catch (err) {
+      showToast(err.response?.data?.error || err.message || 'Could not open the record', 'error');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const refreshAll = () => { fetchPendingAndTardy(); fetchHistory(); };
 
   const handleAction = async (id, action, leave = null) => {
     if (processing) return; // Prevent overlapping actions
@@ -152,6 +225,13 @@ const Leaves = () => {
     (t.employee_id || '').toLowerCase().includes(search.toLowerCase())
   );
 
+  const filteredMonetizations = monetizations.filter(m =>
+    (m.full_name || '').toLowerCase().includes(search.toLowerCase()) ||
+    (m.employee_id || '').toLowerCase().includes(search.toLowerCase())
+  );
+  const totalMonetizePages = Math.ceil(filteredMonetizations.length / tardyLimit);
+  const paginatedMonetizations = filteredMonetizations.slice((monetizePage - 1) * tardyLimit, monetizePage * tardyLimit);
+
   const totalTardyPages = Math.ceil(filteredTardy.length / tardyLimit);
   const paginatedTardy = filteredTardy.slice(
     (tardyPage - 1) * tardyLimit,
@@ -187,6 +267,9 @@ const Leaves = () => {
         loading={loading}
         processing={processing}
         handleAction={handleAction}
+        onEdit={(leave) => openEdit('leave', leave)}
+        historyCount={historyCount}
+        onHistory={(type, record) => setViewingHistory({ type, record })}
       />
 
       <HistoryTable
@@ -194,6 +277,9 @@ const Leaves = () => {
         loading={loading}
         processing={processing}
         handleAction={handleAction}
+        onEdit={(leave) => openEdit('leave', leave)}
+        historyCount={historyCount}
+        onHistory={(type, record) => setViewingHistory({ type, record })}
         historyPage={historyPage}
         setHistoryPage={setHistoryPage}
         totalHistoryPages={totalHistoryPages}
@@ -210,7 +296,86 @@ const Leaves = () => {
         loading={loading}
         processing={processing}
         handleTardyAction={handleTardyAction}
+        onEdit={(tardy) => openEdit('tardy', tardy)}
+        historyCount={historyCount}
+        onHistory={(type, record) => setViewingHistory({ type, record })}
       />
+
+      <MonetizationTable
+        filtered={filteredMonetizations}
+        paginated={paginatedMonetizations}
+        totalPages={totalMonetizePages}
+        page={monetizePage}
+        setPage={setMonetizePage}
+        loading={loading}
+        processing={processing}
+        onEdit={(m) => openEdit('monetize', m)}
+        historyCount={historyCount}
+        onHistory={(type, record) => setViewingHistory({ type, record })}
+      />
+
+      {viewingHistory && (
+        <CorrectionHistoryModal
+          type={viewingHistory.type}
+          record={viewingHistory.record}
+          title={viewingHistory.type === 'LEAVE'
+            ? `${viewingHistory.record.leave_type} · ${viewingHistory.record.inclusive_dates || ''}`
+            : viewingHistory.type === 'TARDY'
+              ? `Tardy · ${viewingHistory.record.period_text || ''}`
+              : `Monetization · ${viewingHistory.record.period_text || ''}`}
+          onClose={() => setViewingHistory(null)}
+        />
+      )}
+
+      {editing?.kind === 'leave' && (
+        <EncodeLeaveModal
+          employee={editing.employee}
+          onClose={() => setEditing(null)}
+          onSuccess={refreshAll}
+          edit={{
+            initial: {
+              leave_type: editing.record.leave_type,
+              date_from: toDateInputValue(editing.record.date_from),
+              date_to: toDateInputValue(editing.record.date_to),
+              inclusive_dates: editing.record.inclusive_dates || '',
+              num_days: Number(editing.record.num_days),
+              reason: editing.record.reason || ''
+            },
+            note: editing.record.status === 'Approved'
+              ? 'Saving undoes this approval, saves the changes and approves the leave again (same rules as Approve). The balances include the days of this leave. If the new values fail, the original leave is approved again.'
+              : 'The leave stays in Pending Requests. Balances change only when it is approved.',
+            onSave: (details) => editing.record.status === 'Approved'
+              ? editApprovedLeave(editing.record, details)
+              : editPendingLeave(editing.record, details)
+          }}
+        />
+      )}
+
+      {editing?.kind === 'tardy' && (
+        <EquivalentDayModal
+          employee={editing.employee}
+          onClose={() => setEditing(null)}
+          onSuccess={refreshAll}
+          edit={{
+            initial: editing.record,
+            note: 'Saving undoes this deduction, saves the changes and deducts again (same rules as Redo). The VL balance includes the days of this deduction.',
+            onSave: (details) => editTardy(editing.record, details)
+          }}
+        />
+      )}
+
+      {editing?.kind === 'monetize' && (
+        <MonetizeModal
+          employee={editing.employee}
+          onClose={() => setEditing(null)}
+          onSuccess={refreshAll}
+          edit={{
+            initial: { ...parseMonetizationPeriod(editing.record.period_text), vl_days: editing.record.vl, sl_days: editing.record.sl },
+            note: `Saving gives back VL ${editing.record.vl} / SL ${editing.record.sl} and monetizes the new values. Both are recorded on the leave card. The balances include the days of this monetization.`,
+            onSave: (values) => editMonetization(editing.record, values)
+          }}
+        />
+      )}
 
     </div>
   );

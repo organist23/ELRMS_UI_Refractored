@@ -50,3 +50,27 @@
   border: none;
   border-radius: var(--radius-sm);
 }
+
+/* Top bar with 8 controls (Encode / Tardy / Monetize added): labels never wrap inside a button,
+   gaps and side padding are a bit tighter so it stays one row on usual widths, and on a narrow window
+   the bar wraps to a second line instead of making the page scroll sideways. */
+.lc-topbar {
+  flex-wrap: wrap;
+  row-gap: 12px;
+  column-gap: 12px;
+}
+.lc-topbar > div {
+  flex-wrap: wrap;
+  row-gap: 12px;
+  column-gap: 10px !important;
+}
+.lc-topbar button {
+  white-space: nowrap;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.lc-topbar .lc-year-picker select {
+  padding: 0 34px 0 40px;
+}
+.lc-topbar .lc-year-icon { left: 14px; }
+.lc-topbar .lc-year-chevron { right: 12px; }
