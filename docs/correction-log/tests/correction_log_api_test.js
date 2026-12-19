@@ -256,9 +256,9 @@ const fingerprint = async (c) => {
     check('GET /corrections with an unknown type -> 400', r.status === 400, r.data);
     r = await call('POST', `/corrections/monetization/${m2}/not-applied`, { reason: 'x' });
     check('not-applied for a monetization with no history -> 404', r.status === 404, r.data);
+    // (Updated for docs/corrections-review-fixes: not-applied is refused once the NEW values were recorded.)
     r = await call('POST', `/corrections/monetization/${mId}/not-applied`, { reason: 'Not enough VL' });
-    const ml2 = await logs('MONETIZATION', mId);
-    check('not-applied appends a row: new -> original values, with the reason', r.status === 200 && ml2.length === 2 && ml2[1].before.vl_days === '2' && ml2[1].after.vl_days === '1' && /^Not applied: Not enough VL\. The original values were recorded again\.$/.test(ml2[1].note), ml2.map(x => [x.before, x.after, x.note]));
+    check('not-applied after the NEW values were recorded -> 409, no history row', r.status === 409 && (await logs('MONETIZATION', mId)).length === 1, r.data);
     const longId = await apply({ leave_type: 'Vacation Leave', date_from: '2026-12-29', date_to: '2026-12-29', num_days: 1, reason: 'long', inclusive_dates: 'Dec 29, 2026' });
     r = await call('PUT', `/leaves/${longId}/details`, { leave_type: 'Vacation Leave', num_days: 1, reason: 'n', inclusive_dates: 'n', correction_note: 'x'.repeat(800) });
     const [longNote] = await q('SELECT LENGTH(note) n FROM correction_log ORDER BY id DESC LIMIT 1');

@@ -58,7 +58,8 @@ const Leaves = () => {
   // Correction history: which records have one ("History (n)" links), and the one being viewed
   const [historyCounts, setHistoryCounts] = useState({});
   const [viewingHistory, setViewingHistory] = useState(null); // { type, record }
-  const historyCount = (type, id) => historyCounts[`${type}:${id}`] || 0;
+  // keyed by employee too: after importing an older backup, a record id can belong to another employee
+  const historyCount = (type, id, employeeId) => historyCounts[`${type}:${id}:${employeeId}`] || 0;
 
   const fetchPendingAndTardy = async () => {
     setLoading(true);
@@ -86,7 +87,7 @@ const Leaves = () => {
 
       // Correction history summary (only for the History links; the lists work without it)
       const summary = await fetchCorrectionSummary().catch(() => []);
-      setHistoryCounts(Object.fromEntries(summary.map(r => [`${r.record_type}:${r.record_id}`, Number(r.edits)])));
+      setHistoryCounts(Object.fromEntries(summary.map(r => [`${r.record_type}:${r.record_id}:${r.employee_id}`, Number(r.edits)])));
     } catch (err) {
       console.error('Critical fetch error', err);
     } finally {

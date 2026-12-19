@@ -50,7 +50,7 @@ const MonetizationTable = ({ filtered, paginated, totalPages, page, setPage, loa
                     ) : m.is_closed ? <MonthClosedNote /> : (
                       <EditButton onClick={() => onEdit(m)} disabled={processing} title="Edit monetization" />
                     )}
-                    <HistoryButton count={historyCount('MONETIZATION', m.id)} onClick={() => onHistory('MONETIZATION', m)} />
+                    <HistoryButton count={historyCount('MONETIZATION', m.id, m.employee_id)} onClick={() => onHistory('MONETIZATION', m)} />
                   </td>
                 </tr>
               ))}

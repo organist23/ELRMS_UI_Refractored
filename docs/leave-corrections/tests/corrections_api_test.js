@@ -1,3 +1,4 @@
+// (Updated for docs/corrections-review-fixes: reverse now also needs month and year, as the app always sends.)
 // API E2E for the leave-corrections endpoints (server/routes/corrections.js) + the core flows they are used with.
 // Real server/index.js on :5001, REAL database inside ONE transaction that is always ROLLED BACK.
 const path = require('path');
@@ -195,12 +196,12 @@ const fingerprint = async (c) => {
     check('GET /monetization lists it (vl 1, sl 1, open, not corrected)', r.status === 200 && m && m.vl === 1 && m.sl === 1 && !m.is_closed && !m.is_corrected && m.full_name, m);
 
     const tooMuch = Number(bM.vacation_leave) + 5;
-    r = await call('POST', `/monetization/${mId}/reverse`, { vl_days: tooMuch, sl_days: 0 });
+    r = await call('POST', `/monetization/${mId}/reverse`, { vl_days: tooMuch, sl_days: 0, month: 12, year: 2026 });
     check('reverse with new VL > available -> 400, nothing changed', r.status === 400 && (await maxLedger()) === mId && near((await bal(E)).vacation_leave, Number(bM.vacation_leave) - 1), r.data);
-    r = await call('POST', `/monetization/${mId}/reverse`, { vl_days: 0, sl_days: 0 });
+    r = await call('POST', `/monetization/${mId}/reverse`, { vl_days: 0, sl_days: 0, month: 12, year: 2026 });
     check('reverse with 0/0 -> 400', r.status === 400, r.data);
 
-    r = await call('POST', `/monetization/${mId}/reverse`, { vl_days: 2, sl_days: 0 });
+    r = await call('POST', `/monetization/${mId}/reverse`, { vl_days: 2, sl_days: 0, month: 12, year: 2026 });
     check('reverse -> 200 restored {vl:1, sl:1}', r.status === 200 && r.data.restored.vl === 1 && r.data.restored.sl === 1, r.data);
     const bR = await bal(E);
     check('reverse: VL and SL back to before the monetization', near(bR.vacation_leave, bM.vacation_leave) && near(bR.sick_leave, bM.sick_leave));
@@ -213,9 +214,9 @@ const fingerprint = async (c) => {
     check('final: VL = before - 2, SL = before', near(bF.vacation_leave, Number(bM.vacation_leave) - 2) && near(bF.sick_leave, bM.sick_leave));
     r = await call('GET', '/monetization');
     check('list: old one corrected, new one not', r.data.find(x => x.id === mId).is_corrected === true && r.data.find(x => x.id === m2).is_corrected === false);
-    r = await call('POST', `/monetization/${mId}/reverse`, { vl_days: 1, sl_days: 0 });
+    r = await call('POST', `/monetization/${mId}/reverse`, { vl_days: 1, sl_days: 0, month: 12, year: 2026 });
     check('reverse an already corrected one -> 400', r.status === 400 && /already corrected/.test(r.data.error), r.data);
-    r = await call('POST', `/monetization/${corrRow.id}/reverse`, { vl_days: 1, sl_days: 0 });
+    r = await call('POST', `/monetization/${corrRow.id}/reverse`, { vl_days: 1, sl_days: 0, month: 12, year: 2026 });
     check('reverse a non-MONETIZED ledger row -> 400 not found', r.status === 400 && /not found/.test(r.data.error), r.data);
 
     const card2 = await call('GET', `/employees/${E}/leave-card/${now.getFullYear()}`);
@@ -228,7 +229,7 @@ const fingerprint = async (c) => {
       const [ins] = await conn.query(`INSERT INTO ledger (employee_id, transaction_desc, vl_bal, sl_bal, transaction_type, leave_type, action_date) VALUES (?, 'Monetization - VL 1', ?, ?, 'MONETIZED', 'VL', ?)`, [E, b.vacation_leave, b.sick_leave, closedDate]);
       r = await call('GET', '/monetization');
       check('list: closed-month monetization has is_closed', r.data.find(x => x.id === ins.insertId)?.is_closed === true);
-      r = await call('POST', `/monetization/${ins.insertId}/reverse`, { vl_days: 1, sl_days: 0 });
+      r = await call('POST', `/monetization/${ins.insertId}/reverse`, { vl_days: 1, sl_days: 0, month: 12, year: 2026 });
       check('closed month: reverse -> 400 Locked', r.status === 400 && /Locked/.test(r.data.error), r.data);
     }
 
@@ -238,7 +239,7 @@ const fingerprint = async (c) => {
     const pId = await (async () => { const [ins] = await conn.query(`INSERT INTO leave_applications (employee_id, leave_type, num_days, reason, inclusive_dates, status, applied_at) VALUES (?, 'Vacation Leave', 1, 'jan', 'jan', 'Pending Approval', ?)`, [E, new RealDate(fakeNow)]); return ins.insertId; })();
     r = await call('PUT', `/leaves/${pId}/details`, { leave_type: 'Sick Leave', num_days: 1, reason: 'x', inclusive_dates: 'x' });
     check('rollover pending: leave edit -> 400 Rollover Required', r.status === 400 && /Rollover Required/.test(r.data.error), r.data);
-    r = await call('POST', `/monetization/${m2}/reverse`, { vl_days: 1, sl_days: 0 });
+    r = await call('POST', `/monetization/${m2}/reverse`, { vl_days: 1, sl_days: 0, month: 12, year: 2026 });
     check('rollover pending: monetization reverse -> 400 Rollover Required', r.status === 400 && /Rollover Required/.test(r.data.error), r.data);
     fakeNow = null;
     token = auth.createSession('admin');

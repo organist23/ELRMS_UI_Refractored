@@ -64,6 +64,9 @@ CREATE TABLE correction_log (
   ("Original values put back: <reason>"). If the new details were refused, nothing was saved and nothing
   is logged. If a monetization's new values cannot be recorded, the app records the original values again
   and adds a row "Not applied: <reason>. The original values were recorded again."
+  *Updated (code-review fixes):* refused values are now caught by a check before Undo, "Not applied" is
+  only accepted right after the original was recorded again, and History is matched by employee too.
+  See [../corrections-review-fixes/README.md](../corrections-review-fixes/README.md).
 - `changed_by` comes from the login session on the server (`req.adminUser`), not from the screen.
 
 ### Endpoints (all need login)

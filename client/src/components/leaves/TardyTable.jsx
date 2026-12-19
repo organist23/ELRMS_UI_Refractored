@@ -110,7 +110,7 @@ const TardyTable = ({ filteredTardy, paginatedTardy, totalTardyPages, tardyPage,
                         {tardy.is_closed ? 'Redo Locked' : (processing ? '...' : 'Redo Deduction')}
                       </button>
                     )}
-                    <HistoryButton count={historyCount('TARDY', tardy.id)} onClick={() => onHistory('TARDY', tardy)} />
+                    <HistoryButton count={historyCount('TARDY', tardy.id, tardy.employee_id)} onClick={() => onHistory('TARDY', tardy)} />
                   </td>
                 </tr>
               ))}

@@ -81,6 +81,10 @@ values of an approved leave are refused (Force Leave over 5 days), the original 
 and the leave is approved again; the admin sees the server's reason plus "Nothing was changed: the
 original leave was approved again."
 
+> **Updated (code-review fixes):** new values are now checked **before** Undo
+> (`POST /leaves/:id/details/check`, `POST /tardy/:id/details/check`), so refused values change nothing
+> and no Undo is run. See [../corrections-review-fixes/README.md](../corrections-review-fixes/README.md).
+
 **Known limit:** the steps are separate requests, not one database transaction. If the app or PC stops
 between two steps (power loss), an approved leave can be left in **Pending Requests**, or a tardy left
 **Undone**, or a monetization left reversed. Nothing is lost: the record is visible in its list and can be

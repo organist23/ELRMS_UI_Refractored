@@ -77,7 +77,7 @@ const HistoryTable = ({ filteredHistory, loading, processing, handleAction, onEd
                       <EditButton onClick={() => onEdit(leave)} disabled={processing} title="Edit approved leave (undo, change, approve again)" />
                       </div>
                     ))}
-                    <HistoryButton count={historyCount('LEAVE', leave.id)} onClick={() => onHistory('LEAVE', leave)} />
+                    <HistoryButton count={historyCount('LEAVE', leave.id, leave.employee_id)} onClick={() => onHistory('LEAVE', leave)} />
                   </td>
                 </tr>
               ))}

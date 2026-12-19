@@ -25,10 +25,10 @@ const CorrectionHistoryModal = ({ type, record, title, onClose }) => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetchCorrectionHistory(type, record.id)
+    fetchCorrectionHistory(type, record.id, record.employee_id)
       .then(setRows)
       .catch(err => setError(err.response?.data?.error || 'Could not load the history'));
-  }, [type, record.id]);
+  }, [type, record.id, record.employee_id]);
 
   return (
     <div className="modal-overlay">
