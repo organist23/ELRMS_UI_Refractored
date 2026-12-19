@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import api from '../utils/api';
-import { Printer, ChevronLeft, Calendar, FileText, Download, FilePlus, Clock, ChevronDown } from 'lucide-react';
+import { Printer, ChevronLeft, Calendar, FileText, Download, FilePlus, Clock, ChevronDown, Banknote } from 'lucide-react';
 import './leaveCardReport.css';
 import EncodeLeaveModal from '../components/modals/EncodeLeaveModal';
+import EquivalentDayModal from '../components/modals/EquivalentDayModal';
+import MonetizeModal from '../components/modals/MonetizeModal';
 
 const LeaveCardReport = () => {
   const { id } = useParams();
@@ -21,6 +23,9 @@ const LeaveCardReport = () => {
   const [encodeEmp, setEncodeEmp] = useState(null);
   const [audit, setAudit] = useState(null);
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
+  // Same shortcuts for the Employees page's 'Deduct For Tardy' and 'Monetize VL / SL' (same forms, same lock)
+  const [isTardyModalOpen, setIsTardyModalOpen] = useState(false);
+  const [isMonetizeModalOpen, setIsMonetizeModalOpen] = useState(false);
 
   const fetchEncodeContext = async () => {
     try {
@@ -86,7 +91,7 @@ const LeaveCardReport = () => {
   return (
     <div className="fade-in">
       {/* Action Bar (Hidden on Print) */}
-      <div className="no-print flex-between mb-32">
+      <div className="no-print flex-between mb-32 lc-topbar">
         <div className="flex items-center gap-12">
           <button className="btn-secondary flex items-center gap-10" onClick={() => navigate('/employees', { state: { restoreEmployeesView: location.state?.employeesView } })}>
             <ChevronLeft size={18} /> Back to Employees
@@ -109,6 +114,26 @@ const LeaveCardReport = () => {
                   <FilePlus size={18} /> Encode Leave Application
                 </>
               )}
+            </button>
+          )}
+          {encodeEmp && (
+            <button
+              className="btn-secondary flex items-center gap-10 lc-short-btn"
+              style={{ opacity: audit?.pendingRollover ? 0.6 : 1, cursor: audit?.pendingRollover ? 'not-allowed' : 'pointer' }}
+              onClick={() => !audit?.pendingRollover && setIsTardyModalOpen(true)}
+              title={audit?.pendingRollover ? "Rollover Required" : "Deduct For Tardy: deduct an equivalent day from VL"}
+            >
+              <Clock size={16} /> Tardy
+            </button>
+          )}
+          {encodeEmp && (
+            <button
+              className="btn-secondary flex items-center gap-10 lc-short-btn"
+              style={{ opacity: audit?.pendingRollover ? 0.6 : 1, cursor: audit?.pendingRollover ? 'not-allowed' : 'pointer' }}
+              onClick={() => !audit?.pendingRollover && setIsMonetizeModalOpen(true)}
+              title={audit?.pendingRollover ? "Rollover Required" : "Monetize VL / SL credits"}
+            >
+              <Banknote size={16} /> Monetize
             </button>
           )}
 
@@ -547,6 +572,20 @@ const LeaveCardReport = () => {
         <EncodeLeaveModal
           employee={encodeEmp}
           onClose={() => setIsLeaveModalOpen(false)}
+          onSuccess={() => { fetchData(); fetchEncodeContext(); }}
+        />
+      )}
+      {isTardyModalOpen && encodeEmp && (
+        <EquivalentDayModal
+          employee={encodeEmp}
+          onClose={() => setIsTardyModalOpen(false)}
+          onSuccess={() => { fetchData(); fetchEncodeContext(); }}
+        />
+      )}
+      {isMonetizeModalOpen && encodeEmp && (
+        <MonetizeModal
+          employee={encodeEmp}
+          onClose={() => setIsMonetizeModalOpen(false)}
           onSuccess={() => { fetchData(); fetchEncodeContext(); }}
         />
       )}
