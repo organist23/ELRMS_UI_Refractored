@@ -2,6 +2,7 @@ import React from 'react';
 import { Clock, RotateCcw, RotateCw } from 'lucide-react';
 import Pagination from '../Pagination';
 import MonthClosedNote from './MonthClosedNote';
+import EmployeeLink from './EmployeeLink';
 import EditButton from './EditButton';
 import HistoryButton from './HistoryButton';
 
@@ -52,7 +53,7 @@ const TardyTable = ({ filteredTardy, paginatedTardy, totalTardyPages, tardyPage,
                       {tardy.status === 'Deducted' ? 'DEDUCTED' : 'UNDONE'}
                     </span>
                   </td>
-                  <td className="font-bold">{tardy.full_name}</td>
+                  <td className="font-bold"><EmployeeLink leave={tardy} /></td>
                   <td className="text-small">
                     <div className="font-bold" style={{ color: 'var(--primary)' }}>
                       <Clock size={12} style={{ display: 'inline', marginRight: '4px', verticalAlign: 'middle' }} />
