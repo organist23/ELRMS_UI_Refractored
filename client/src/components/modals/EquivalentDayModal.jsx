@@ -17,6 +17,7 @@ const EquivalentDayModal = ({ employee, onClose, onSuccess, edit = null }) => {
   const [periodText, setPeriodText] = useState(edit ? edit.initial.period_text || '' : defaultPeriod);
   const [remarks, setRemarks] = useState(edit ? edit.initial.remarks || '' : '');
   const [processing, setProcessing] = useState(false);
+  const [correctionNote, setCorrectionNote] = useState('');
 
   const currentVL = parseFloat(employee.vacation_leave || 0);
   const inputVal = parseFloat(equivalentDay);
@@ -36,7 +37,7 @@ const EquivalentDayModal = ({ employee, onClose, onSuccess, edit = null }) => {
       if (!confirmedEdit) return;
       try {
         setProcessing(true);
-        await edit.onSave({ equivalent_day: inputVal, period_text: periodText, remarks: remarks || null });
+        await edit.onSave({ equivalent_day: inputVal, period_text: periodText, remarks: remarks || null, correction_note: correctionNote });
         showToast('Tardy deduction updated.', 'success');
         onSuccess();
         onClose();
@@ -175,6 +176,21 @@ const EquivalentDayModal = ({ employee, onClose, onSuccess, edit = null }) => {
               <span className="font-bold" style={{ fontSize: '1.25rem', color: isInsufficient ? '#dc2626' : '#16a34a' }}>
                 {vlAfter.toFixed(3)}
               </span>
+            </div>
+          )}
+
+          {edit && (
+            <div className="form-group">
+              <label className="label">Reason for Correction <span style={{ opacity: 0.5, fontWeight: 400 }}>(Optional)</span></label>
+              <input
+                type="text"
+                className="input-field"
+                maxLength={500}
+                value={correctionNote}
+                onChange={e => setCorrectionNote(e.target.value)}
+                placeholder="e.g. Employee reported back to work a day early"
+              />
+              <p className="text-small text-muted" style={{ marginTop: '4px' }}>Kept in the correction history with the old and new values.</p>
             </div>
           )}
 

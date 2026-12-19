@@ -3,9 +3,10 @@ import { Clock, RotateCcw, RotateCw } from 'lucide-react';
 import Pagination from '../Pagination';
 import MonthClosedNote from './MonthClosedNote';
 import EditButton from './EditButton';
+import HistoryButton from './HistoryButton';
 
 // Approval Queue: "Tardy Deductions" card (client-paged, Undo / Redo Deduction).
-const TardyTable = ({ filteredTardy, paginatedTardy, totalTardyPages, tardyPage, setTardyPage, search, loading, processing, handleTardyAction, onEdit }) => (
+const TardyTable = ({ filteredTardy, paginatedTardy, totalTardyPages, tardyPage, setTardyPage, search, loading, processing, handleTardyAction, onEdit, historyCount = () => 0, onHistory }) => (
   <div className="premium-card mb-40">
     <h3 className="flex items-center gap-10 mb-24 font-bold" style={{ fontSize: '1.25rem' }}>
       <Clock size={22} color="var(--accent)" />
@@ -108,6 +109,7 @@ const TardyTable = ({ filteredTardy, paginatedTardy, totalTardyPages, tardyPage,
                         {tardy.is_closed ? 'Redo Locked' : (processing ? '...' : 'Redo Deduction')}
                       </button>
                     )}
+                    <HistoryButton count={historyCount('TARDY', tardy.id)} onClick={() => onHistory('TARDY', tardy)} />
                   </td>
                 </tr>
               ))}

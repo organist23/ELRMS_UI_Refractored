@@ -20,6 +20,7 @@ const MonetizeModal = ({ employee, onClose, onSuccess, edit = null }) => {
   const [vlDays, setVlDays] = useState(edit && edit.initial.vl_days ? String(edit.initial.vl_days) : '');
   const [slDays, setSlDays] = useState(edit && edit.initial.sl_days ? String(edit.initial.sl_days) : '');
   const [processing, setProcessing] = useState(false);
+  const [correctionNote, setCorrectionNote] = useState('');
 
   const currentVL = parseFloat(employee.vacation_leave || 0);
   const currentSL = parseFloat(employee.sick_leave || 0);
@@ -49,7 +50,7 @@ const MonetizeModal = ({ employee, onClose, onSuccess, edit = null }) => {
       if (!confirmedEdit) return;
       try {
         setProcessing(true);
-        const res = await edit.onSave({ month, year, vl_days: vl, sl_days: sl });
+        const res = await edit.onSave({ month, year, vl_days: vl, sl_days: sl, correction_note: correctionNote });
         showToast(res?.data?.message ? `Updated: ${res.data.message}` : 'Monetization updated.', 'success');
         onSuccess();
         onClose();
@@ -178,6 +179,21 @@ const MonetizeModal = ({ employee, onClose, onSuccess, edit = null }) => {
               <span className="text-small" style={{ gridColumn: '1 / -1', opacity: 0.85 }}>
                 Leave card: Absence w/ Pay, Period "{MONTHS[month - 1]} {year}", Remarks "Monetized"
               </span>
+            </div>
+          )}
+
+          {edit && (
+            <div className="form-group">
+              <label className="label">Reason for Correction <span style={{ opacity: 0.5, fontWeight: 400 }}>(Optional)</span></label>
+              <input
+                type="text"
+                className="input-field"
+                maxLength={500}
+                value={correctionNote}
+                onChange={e => setCorrectionNote(e.target.value)}
+                placeholder="e.g. Employee reported back to work a day early"
+              />
+              <p className="text-small text-muted" style={{ marginTop: '4px' }}>Kept in the correction history with the old and new values.</p>
             </div>
           )}
 

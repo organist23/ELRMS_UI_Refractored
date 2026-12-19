@@ -9,8 +9,9 @@ import MonetizationTable from '../components/leaves/MonetizationTable';
 import EncodeLeaveModal from '../components/modals/EncodeLeaveModal';
 import EquivalentDayModal from '../components/modals/EquivalentDayModal';
 import MonetizeModal from '../components/modals/MonetizeModal';
+import CorrectionHistoryModal from '../components/leaves/CorrectionHistoryModal';
 import { toDateInputValue } from '../utils/dateInput';
-import { fetchEmployee, editPendingLeave, editApprovedLeave, editTardy, editMonetization, parseMonetizationPeriod } from '../utils/corrections';
+import { fetchEmployee, fetchCorrectionSummary, editPendingLeave, editApprovedLeave, editTardy, editMonetization, parseMonetizationPeriod } from '../utils/corrections';
 import { useNotification } from '../context/NotificationContext';
 import './approvalQueue.css';
 
@@ -54,6 +55,11 @@ const Leaves = () => {
   // Edit (corrections): { kind: 'leave' | 'tardy' | 'monetize', record, employee }
   const [editing, setEditing] = useState(null);
 
+  // Correction history: which records have one ("History (n)" links), and the one being viewed
+  const [historyCounts, setHistoryCounts] = useState({});
+  const [viewingHistory, setViewingHistory] = useState(null); // { type, record }
+  const historyCount = (type, id) => historyCounts[`${type}:${id}`] || 0;
+
   const fetchPendingAndTardy = async () => {
     setLoading(true);
     try {
@@ -77,6 +83,10 @@ const Leaves = () => {
         return { data: [] };
       });
       setMonetizations(monetizeRes.data);
+
+      // Correction history summary (only for the History links; the lists work without it)
+      const summary = await fetchCorrectionSummary().catch(() => []);
+      setHistoryCounts(Object.fromEntries(summary.map(r => [`${r.record_type}:${r.record_id}`, Number(r.edits)])));
     } catch (err) {
       console.error('Critical fetch error', err);
     } finally {
@@ -257,6 +267,8 @@ const Leaves = () => {
         processing={processing}
         handleAction={handleAction}
         onEdit={(leave) => openEdit('leave', leave)}
+        historyCount={historyCount}
+        onHistory={(type, record) => setViewingHistory({ type, record })}
       />
 
       <HistoryTable
@@ -265,6 +277,8 @@ const Leaves = () => {
         processing={processing}
         handleAction={handleAction}
         onEdit={(leave) => openEdit('leave', leave)}
+        historyCount={historyCount}
+        onHistory={(type, record) => setViewingHistory({ type, record })}
         historyPage={historyPage}
         setHistoryPage={setHistoryPage}
         totalHistoryPages={totalHistoryPages}
@@ -282,6 +296,8 @@ const Leaves = () => {
         processing={processing}
         handleTardyAction={handleTardyAction}
         onEdit={(tardy) => openEdit('tardy', tardy)}
+        historyCount={historyCount}
+        onHistory={(type, record) => setViewingHistory({ type, record })}
       />
 
       <MonetizationTable
@@ -293,7 +309,22 @@ const Leaves = () => {
         loading={loading}
         processing={processing}
         onEdit={(m) => openEdit('monetize', m)}
+        historyCount={historyCount}
+        onHistory={(type, record) => setViewingHistory({ type, record })}
       />
+
+      {viewingHistory && (
+        <CorrectionHistoryModal
+          type={viewingHistory.type}
+          record={viewingHistory.record}
+          title={viewingHistory.type === 'LEAVE'
+            ? `${viewingHistory.record.leave_type} · ${viewingHistory.record.inclusive_dates || ''}`
+            : viewingHistory.type === 'TARDY'
+              ? `Tardy · ${viewingHistory.record.period_text || ''}`
+              : `Monetization · ${viewingHistory.record.period_text || ''}`}
+          onClose={() => setViewingHistory(null)}
+        />
+      )}
 
       {editing?.kind === 'leave' && (
         <EncodeLeaveModal

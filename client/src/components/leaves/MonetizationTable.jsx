@@ -4,10 +4,11 @@ import Pagination from '../Pagination';
 import MonthClosedNote from './MonthClosedNote';
 import EmployeeLink from './EmployeeLink';
 import EditButton from './EditButton';
+import HistoryButton from './HistoryButton';
 
 // Approval Queue: "Monetizations" card (client-paged, Edit only).
 // A monetization from a closed month, or one already corrected (its newer record is listed), cannot be edited.
-const MonetizationTable = ({ filtered, paginated, totalPages, page, setPage, loading, processing, onEdit }) => (
+const MonetizationTable = ({ filtered, paginated, totalPages, page, setPage, loading, processing, onEdit, historyCount = () => 0, onHistory }) => (
   <div className="premium-card mb-40">
     <h3 className="flex items-center gap-10 mb-24 font-bold" style={{ fontSize: '1.25rem' }}>
       <Banknote size={22} color="var(--accent)" />
@@ -49,6 +50,7 @@ const MonetizationTable = ({ filtered, paginated, totalPages, page, setPage, loa
                     ) : m.is_closed ? <MonthClosedNote /> : (
                       <EditButton onClick={() => onEdit(m)} disabled={processing} title="Edit monetization" />
                     )}
+                    <HistoryButton count={historyCount('MONETIZATION', m.id)} onClick={() => onHistory('MONETIZATION', m)} />
                   </td>
                 </tr>
               ))}

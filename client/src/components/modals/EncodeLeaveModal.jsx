@@ -19,6 +19,7 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
     ...(edit?.initial || {})
   });
   const [saving, setSaving] = useState(false);
+  const [correctionNote, setCorrectionNote] = useState('');
 
   // Closed month: once this month's credits are generated, a leave filed now could never be
   // approved or rejected, so the server refuses it. Ask first so the form can warn up front.
@@ -124,7 +125,7 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
       const { employee_id, ...details } = leaveData;
       try {
         setSaving(true);
-        await edit.onSave(details);
+        await edit.onSave({ ...details, correction_note: correctionNote });
         showToast('Leave application updated', 'success');
         onSuccess();
         onClose();
@@ -286,6 +287,21 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
               placeholder="e.g. Illness, Vacation, etc."
             />
           </div>
+
+          {edit && (
+            <div className="form-group">
+              <label className="label">Reason for Correction <span style={{ opacity: 0.5, fontWeight: 400 }}>(Optional)</span></label>
+              <input
+                type="text"
+                className="input-field"
+                maxLength={500}
+                value={correctionNote}
+                onChange={e => setCorrectionNote(e.target.value)}
+                placeholder="e.g. Employee reported back to work a day early"
+              />
+              <p className="text-small text-muted" style={{ marginTop: '4px' }}>Kept in the correction history with the old and new values.</p>
+            </div>
+          )}
 
           <div className="flex-between" style={{ marginTop: '40px', gap: '16px' }}>
             <button type="button" className="btn-secondary" style={{ flex: 1 }} onClick={onClose}>Cancel</button>

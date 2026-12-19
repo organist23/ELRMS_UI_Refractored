@@ -83,3 +83,85 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* "History (n)" link and the Correction History window */
+/* keep the History link on the same line as the action buttons (rows stay one line) */
+.approval-queue .data-table td > div[style*="display: flex"] {
+  display: inline-flex !important;
+  vertical-align: middle;
+}
+.approval-queue .data-table td:last-child {
+  white-space: nowrap;
+}
+.queue-history-btn {
+  vertical-align: middle;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 2px 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: none;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: underline;
+}
+.correction-history .ch-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+.correction-history .ch-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+}
+.correction-history .ch-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8125rem;
+  margin-bottom: 6px;
+}
+.correction-history .ch-table {
+  width: auto;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.correction-history .ch-table th {
+  text-align: left;
+  font-weight: 600;
+  color: #64748b;
+  padding: 3px 8px 3px 0;
+  white-space: nowrap;
+  width: 1%;
+}
+.correction-history .ch-table td {
+  padding: 3px 6px;
+  vertical-align: top;
+}
+.correction-history .ch-old {
+  color: #b91c1c;
+  text-decoration: line-through;
+}
+.correction-history .ch-arrow {
+  color: #94a3b8;
+  width: 1%;
+}
+.correction-history .ch-new {
+  color: #15803d;
+  font-weight: 700;
+}
+.correction-history .ch-note {
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  font-style: italic;
+  color: #334155;
+}

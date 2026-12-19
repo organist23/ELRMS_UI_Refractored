@@ -4,9 +4,10 @@ import Pagination from '../Pagination';
 import MonthClosedNote from './MonthClosedNote';
 import EmployeeLink from './EmployeeLink';
 import EditButton from './EditButton';
+import HistoryButton from './HistoryButton';
 
 // Approval Queue: "Processed Leaves" card (server-paged, Undo Approval).
-const HistoryTable = ({ filteredHistory, loading, processing, handleAction, onEdit, historyPage, setHistoryPage, totalHistoryPages, totalHistoryRecords }) => (
+const HistoryTable = ({ filteredHistory, loading, processing, handleAction, onEdit, historyCount = () => 0, onHistory, historyPage, setHistoryPage, totalHistoryPages, totalHistoryRecords }) => (
   <div className="premium-card mb-40">
     <h3 className="flex items-center gap-10 mb-24 font-bold" style={{ fontSize: '1.25rem' }}>
       <CheckCircle size={22} color="var(--success)" />
@@ -76,6 +77,7 @@ const HistoryTable = ({ filteredHistory, loading, processing, handleAction, onEd
                       <EditButton onClick={() => onEdit(leave)} disabled={processing} title="Edit approved leave (undo, change, approve again)" />
                       </div>
                     ))}
+                    <HistoryButton count={historyCount('LEAVE', leave.id)} onClick={() => onHistory('LEAVE', leave)} />
                   </td>
                 </tr>
               ))}
