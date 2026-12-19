@@ -2,9 +2,10 @@ import React from 'react';
 import { Clock } from 'lucide-react';
 import MonthClosedNote from './MonthClosedNote';
 import EmployeeLink from './EmployeeLink';
+import EditButton from './EditButton';
 
 // Approval Queue: "Pending Requests" card (Approve / Disapprove).
-const PendingTable = ({ filteredPending, loading, processing, handleAction }) => (
+const PendingTable = ({ filteredPending, loading, processing, handleAction, onEdit }) => (
   <div className="premium-card mb-40">
     <h3 className="flex items-center gap-10 mb-24 font-bold" style={{ fontSize: '1.25rem' }}>
       <Clock size={22} color="var(--accent)" />
@@ -76,6 +77,7 @@ const PendingTable = ({ filteredPending, loading, processing, handleAction }) =>
                     >
                       {leave.is_closed ? 'Reject Locked' : (processing ? '...' : 'Disapprove')}
                     </button>
+                    <EditButton onClick={() => onEdit(leave)} disabled={processing} title="Edit leave application" />
                   </div>
                   )}
                 </td>

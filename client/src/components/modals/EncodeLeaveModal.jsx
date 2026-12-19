@@ -4,7 +4,9 @@ import { X, Calendar } from 'lucide-react';
 import { useNotification } from '../../context/NotificationContext';
 import { countLeaveDays, CALENDAR_DAY_LEAVES } from '../../utils/leaveDays';
 
-const EncodeLeaveModal = ({ employee, onClose, onSuccess }) => {
+// Edit mode (Approval Queue "Edit"): pass edit = { initial, onSave }. The form opens filled with
+// initial, and Save calls onSave(details) instead of filing a new leave (see utils/corrections.js).
+const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
   const { showToast } = useNotification();
   const [leaveData, setLeaveData] = useState({
     employee_id: employee.id,
@@ -13,13 +15,16 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess }) => {
     date_to: '',
     inclusive_dates: '',
     num_days: 1,
-    reason: ''
+    reason: '',
+    ...(edit?.initial || {})
   });
+  const [saving, setSaving] = useState(false);
 
   // Closed month: once this month's credits are generated, a leave filed now could never be
   // approved or rejected, so the server refuses it. Ask first so the form can warn up front.
   const [filingStatus, setFilingStatus] = useState(null);
   useEffect(() => {
+    if (edit) return; // an existing leave is locked by its own month, checked by the server on save
     api.get('/leaves/filing-status')
       .then(res => setFilingStatus(res.data))
       .catch(() => setFilingStatus(null)); // unknown: the server still checks on submit
@@ -110,11 +115,27 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess }) => {
   const isInvalidRange = leaveData.date_from && leaveData.date_to && new Date(leaveData.date_to) < new Date(leaveData.date_from);
   // A range made only of Sundays gives 0 leave days
   const isSundayOnly = !isInvalidRange && Number(leaveData.num_days) < 1;
-  const blockSubmit = filingLocked || wellnessWarning || isInvalidRange || isSundayOnly;
+  const blockSubmit = filingLocked || wellnessWarning || isInvalidRange || isSundayOnly || saving;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (blockSubmit) return; // Guard
+    if (edit) {
+      const { employee_id, ...details } = leaveData;
+      try {
+        setSaving(true);
+        await edit.onSave(details);
+        showToast('Leave application updated', 'success');
+        onSuccess();
+        onClose();
+      } catch (err) {
+        showToast(err.response?.data?.error || err.message || 'Failed to update the leave application', 'error');
+        onSuccess(); // refresh: a failed edit may have put the original back
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     try {
       await api.post('/leaves/apply', leaveData);
       showToast('Leave application submitted for approval', 'success');
@@ -130,11 +151,17 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess }) => {
       <div className="modal-content fade-in" style={{ maxWidth: '600px' }}>
         <div className="flex-between mb-32">
           <div>
-            <h2 className="font-bold mb-4" style={{ fontSize: '1.5rem' }}>Encode Leave Application</h2>
+            <h2 className="font-bold mb-4" style={{ fontSize: '1.5rem' }}>{edit ? 'Edit Leave Application' : 'Encode Leave Application'}</h2>
             <p className="text-small text-muted font-bold">For: {employee.full_name}</p>
           </div>
           <button onClick={onClose} className="icon-btn"><X size={24} /></button>
         </div>
+
+        {edit?.note && (
+          <p className="text-small font-bold" style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', borderRadius: '8px', padding: '10px 14px', marginTop: '-16px', marginBottom: '20px', lineHeight: 1.5 }}>
+            {edit.note}
+          </p>
+        )}
 
         {filingLocked && (
           <div
@@ -269,7 +296,7 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess }) => {
               disabled={blockSubmit}
             >
               <Calendar size={18} />
-              Submit Application
+              {edit ? (saving ? 'Saving...' : 'Save Changes') : 'Submit Application'}
             </button>
           </div>
         </form>

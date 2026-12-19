@@ -8,15 +8,17 @@ import { useNotification } from '../../context/NotificationContext';
 const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
   'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
 
-const MonetizeModal = ({ employee, onClose, onSuccess }) => {
+// Edit mode (Approval Queue Monetizations "Edit"): pass edit = { initial: { month, year, vl_days, sl_days }, onSave, note }.
+// The form opens filled, and Save calls onSave(values) instead of a new monetization (see utils/corrections.js).
+const MonetizeModal = ({ employee, onClose, onSuccess, edit = null }) => {
   const { showToast, confirm } = useNotification();
   const now = new Date();
   const thisYear = now.getFullYear();
 
-  const [month, setMonth] = useState(now.getMonth() + 1);
-  const [year, setYear] = useState(thisYear);
-  const [vlDays, setVlDays] = useState('');
-  const [slDays, setSlDays] = useState('');
+  const [month, setMonth] = useState(edit?.initial.month || now.getMonth() + 1);
+  const [year, setYear] = useState(edit?.initial.year || thisYear);
+  const [vlDays, setVlDays] = useState(edit && edit.initial.vl_days ? String(edit.initial.vl_days) : '');
+  const [slDays, setSlDays] = useState(edit && edit.initial.sl_days ? String(edit.initial.sl_days) : '');
   const [processing, setProcessing] = useState(false);
 
   const currentVL = parseFloat(employee.vacation_leave || 0);
@@ -39,6 +41,26 @@ const MonetizeModal = ({ employee, onClose, onSuccess }) => {
     if (blockSubmit) return;
 
     const parts = [vl > 0 && `${fmt(vl)} VL`, sl > 0 && `${fmt(sl)} SL`].filter(Boolean).join(' and ');
+    if (edit) {
+      const confirmedEdit = await confirm(
+        'Save Monetization Changes',
+        `Change this monetization of ${employee.full_name} to ${parts} day(s) for ${MONTHS[month - 1]} ${year}? The old days are given back and the new ones are monetized; both are recorded on the leave card.`
+      );
+      if (!confirmedEdit) return;
+      try {
+        setProcessing(true);
+        const res = await edit.onSave({ month, year, vl_days: vl, sl_days: sl });
+        showToast(res?.data?.message ? `Updated: ${res.data.message}` : 'Monetization updated.', 'success');
+        onSuccess();
+        onClose();
+      } catch (err) {
+        showToast(err.response?.data?.error || err.message || 'Failed to update the monetization', 'error');
+        onSuccess(); // refresh: a failed edit may have put the original back
+      } finally {
+        setProcessing(false);
+      }
+      return;
+    }
     const confirmed = await confirm(
       'Confirm Monetization',
       `Monetize ${parts} day(s) of ${employee.full_name} for ${MONTHS[month - 1]} ${year}? This creates a permanent ledger record and cannot be undone.`
@@ -87,12 +109,18 @@ const MonetizeModal = ({ employee, onClose, onSuccess }) => {
           <div>
             <h2 className="font-bold mb-4" style={{ fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
               <Banknote size={22} style={{ color: 'var(--accent)' }} />
-              Monetize VL / SL
+              {edit ? 'Edit Monetization' : 'Monetize VL / SL'}
             </h2>
             <p className="text-small text-muted font-bold">For: {employee.full_name}</p>
           </div>
           <button onClick={onClose} className="icon-btn"><X size={24} /></button>
         </div>
+
+        {edit?.note && (
+          <p className="text-small font-bold" style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', borderRadius: '8px', padding: '10px 14px', marginTop: '-16px', marginBottom: '20px', lineHeight: 1.5 }}>
+            {edit.note}
+          </p>
+        )}
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '24px' }}>
           {balanceBox('Current VL', currentVL)}
@@ -110,7 +138,7 @@ const MonetizeModal = ({ employee, onClose, onSuccess }) => {
             <div className="form-group">
               <label className="label">Year</label>
               <select className="input-field" value={year} onChange={e => setYear(Number(e.target.value))}>
-                {[thisYear - 1, thisYear, thisYear + 1].map(y => <option key={y} value={y}>{y}</option>)}
+                {[...new Set([thisYear - 1, thisYear, thisYear + 1, year])].sort().map(y => <option key={y} value={y}>{y}</option>)}
               </select>
             </div>
           </div>
@@ -161,7 +189,7 @@ const MonetizeModal = ({ employee, onClose, onSuccess }) => {
               disabled={blockSubmit}
             >
               <Banknote size={16} />
-              {processing ? 'Processing...' : 'Confirm Monetize'}
+              {processing ? 'Processing...' : (edit ? 'Save Changes' : 'Confirm Monetize')}
             </button>
           </div>
         </form>

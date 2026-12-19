@@ -3,7 +3,9 @@ import { X, Clock } from 'lucide-react';
 import api from '../../utils/api';
 import { useNotification } from '../../context/NotificationContext';
 
-const EquivalentDayModal = ({ employee, onClose, onSuccess }) => {
+// Edit mode (Approval Queue "Edit"): pass edit = { initial: { equivalent_day, period_text, remarks }, onSave, note }.
+// The form opens filled, and Save calls onSave(details) instead of a new deduction (see utils/corrections.js).
+const EquivalentDayModal = ({ employee, onClose, onSuccess, edit = null }) => {
   const { showToast, confirm } = useNotification();
 
   const now = new Date();
@@ -11,9 +13,9 @@ const EquivalentDayModal = ({ employee, onClose, onSuccess }) => {
                       "JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
   const defaultPeriod = `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
 
-  const [equivalentDay, setEquivalentDay] = useState('');
-  const [periodText, setPeriodText] = useState(defaultPeriod);
-  const [remarks, setRemarks] = useState('');
+  const [equivalentDay, setEquivalentDay] = useState(edit ? String(parseFloat(edit.initial.equivalent_day)) : '');
+  const [periodText, setPeriodText] = useState(edit ? edit.initial.period_text || '' : defaultPeriod);
+  const [remarks, setRemarks] = useState(edit ? edit.initial.remarks || '' : '');
   const [processing, setProcessing] = useState(false);
 
   const currentVL = parseFloat(employee.vacation_leave || 0);
@@ -25,6 +27,27 @@ const EquivalentDayModal = ({ employee, onClose, onSuccess }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!isValidInput || processing) return;
+
+    if (edit) {
+      const confirmedEdit = await confirm(
+        'Save Tardy Changes',
+        `Change this deduction to ${inputVal} equivalent day(s) for ${employee.full_name}? The old deduction is undone and the new one is deducted from VL.`
+      );
+      if (!confirmedEdit) return;
+      try {
+        setProcessing(true);
+        await edit.onSave({ equivalent_day: inputVal, period_text: periodText, remarks: remarks || null });
+        showToast('Tardy deduction updated.', 'success');
+        onSuccess();
+        onClose();
+      } catch (err) {
+        showToast(err.response?.data?.error || err.message || 'Failed to update the deduction', 'error');
+        onSuccess(); // refresh: a failed edit may have put the original back
+      } finally {
+        setProcessing(false);
+      }
+      return;
+    }
 
     const confirmed = await confirm(
       'Confirm Tardy Deduction',
@@ -58,12 +81,18 @@ const EquivalentDayModal = ({ employee, onClose, onSuccess }) => {
           <div>
             <h2 className="font-bold mb-4" style={{ fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
               <Clock size={22} style={{ color: 'var(--accent)' }} />
-              Deduct Equivalent Day
+              {edit ? 'Edit Tardy Deduction' : 'Deduct Equivalent Day'}
             </h2>
             <p className="text-small text-muted font-bold">For: {employee.full_name}</p>
           </div>
           <button onClick={onClose} className="icon-btn"><X size={24} /></button>
         </div>
+
+        {edit?.note && (
+          <p className="text-small font-bold" style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', borderRadius: '8px', padding: '10px 14px', marginTop: '-16px', marginBottom: '20px', lineHeight: 1.5 }}>
+            {edit.note}
+          </p>
+        )}
 
         {/* Current VL Balance Info */}
         <div style={{
@@ -161,7 +190,7 @@ const EquivalentDayModal = ({ employee, onClose, onSuccess }) => {
               disabled={!isValidInput || processing}
             >
               <Clock size={16} />
-              {processing ? 'Processing...' : 'Confirm Deduct'}
+              {processing ? 'Processing...' : (edit ? 'Save Changes' : 'Confirm Deduct')}
             </button>
           </div>
         </form>

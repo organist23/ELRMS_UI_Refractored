@@ -3,9 +3,10 @@ import { CheckCircle, RotateCcw } from 'lucide-react';
 import Pagination from '../Pagination';
 import MonthClosedNote from './MonthClosedNote';
 import EmployeeLink from './EmployeeLink';
+import EditButton from './EditButton';
 
 // Approval Queue: "Processed Leaves" card (server-paged, Undo Approval).
-const HistoryTable = ({ filteredHistory, loading, processing, handleAction, historyPage, setHistoryPage, totalHistoryPages, totalHistoryRecords }) => (
+const HistoryTable = ({ filteredHistory, loading, processing, handleAction, onEdit, historyPage, setHistoryPage, totalHistoryPages, totalHistoryRecords }) => (
   <div className="premium-card mb-40">
     <h3 className="flex items-center gap-10 mb-24 font-bold" style={{ fontSize: '1.25rem' }}>
       <CheckCircle size={22} color="var(--success)" />
@@ -55,6 +56,7 @@ const HistoryTable = ({ filteredHistory, loading, processing, handleAction, hist
                   </td>
                   <td>
                     {leave.status === 'Approved' && (leave.is_closed ? <MonthClosedNote /> : (
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                       <button
                         className="btn-undo"
                         onClick={() => handleAction(leave.id, 'undo')}
@@ -71,6 +73,8 @@ const HistoryTable = ({ filteredHistory, loading, processing, handleAction, hist
                         <RotateCcw size={14} />
                         {leave.is_closed ? 'Undo Locked' : (processing ? '...' : 'Undo Approval')}
                       </button>
+                      <EditButton onClick={() => onEdit(leave)} disabled={processing} title="Edit approved leave (undo, change, approve again)" />
+                      </div>
                     ))}
                   </td>
                 </tr>

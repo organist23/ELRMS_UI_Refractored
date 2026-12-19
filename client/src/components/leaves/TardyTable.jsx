@@ -2,9 +2,10 @@ import React from 'react';
 import { Clock, RotateCcw, RotateCw } from 'lucide-react';
 import Pagination from '../Pagination';
 import MonthClosedNote from './MonthClosedNote';
+import EditButton from './EditButton';
 
 // Approval Queue: "Tardy Deductions" card (client-paged, Undo / Redo Deduction).
-const TardyTable = ({ filteredTardy, paginatedTardy, totalTardyPages, tardyPage, setTardyPage, search, loading, processing, handleTardyAction }) => (
+const TardyTable = ({ filteredTardy, paginatedTardy, totalTardyPages, tardyPage, setTardyPage, search, loading, processing, handleTardyAction, onEdit }) => (
   <div className="premium-card mb-40">
     <h3 className="flex items-center gap-10 mb-24 font-bold" style={{ fontSize: '1.25rem' }}>
       <Clock size={22} color="var(--accent)" />
@@ -69,6 +70,7 @@ const TardyTable = ({ filteredTardy, paginatedTardy, totalTardyPages, tardyPage,
                   </td>
                   <td>
                     {tardy.is_closed ? <MonthClosedNote /> : tardy.status === 'Deducted' ? (
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                       <button
                         className="btn-undo"
                         onClick={() => handleTardyAction(tardy.id, 'undo')}
@@ -85,6 +87,8 @@ const TardyTable = ({ filteredTardy, paginatedTardy, totalTardyPages, tardyPage,
                         <RotateCcw size={14} />
                         {tardy.is_closed ? 'Undo Locked' : (processing ? '...' : 'Undo Deduction')}
                       </button>
+                      <EditButton onClick={() => onEdit(tardy)} disabled={processing} title="Edit tardy deduction (undo, change, deduct again)" />
+                      </div>
                     ) : (
                       <button
                         className={tardy.is_closed ? "btn-danger-outline" : "btn-primary"}
