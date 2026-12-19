@@ -56,14 +56,46 @@ function createWindow() {
             return false;
         }
     };
+    const isWebLink = (url) => /^https?:\/\//i.test(url);
+    // Opens a link with the computer's browser / email app; tells the user if that fails.
+    const openOutside = (url) => {
+        shell.openExternal(url).catch((err) => {
+            console.error('Could not open the link:', err);
+            if (mainWindow && !mainWindow.isDestroyed()) {
+                dialog.showMessageBox(mainWindow, {
+                    type: 'warning',
+                    title: 'Could not open the link',
+                    message: isEmailLink(url) ? 'The email could not be opened on this computer.' : 'The link could not be opened on this computer.',
+                    detail: isEmailLink(url)
+                        ? 'No web browser or email app answered. Use the Copy button next to the email address and paste it into your email.'
+                        : 'No web browser answered. Check that this computer has a default web browser.',
+                });
+            }
+        });
+    };
     const openEmailLink = (url) => {
         if (!isEmailLink(url)) return false;
-        shell.openExternal(url).catch((err) => console.error('Could not open the email app:', err));
+        openOutside(url);
         return true;
     };
-    mainWindow.webContents.setWindowOpenHandler(({ url }) => (openEmailLink(url) ? { action: 'deny' } : { action: 'allow' }));
+    // New windows are never opened inside the app (they would get the app's preload bridge):
+    // email links and web links go to the computer's browser / email app, everything else is refused.
+    mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+        if (!openEmailLink(url) && isWebLink(url)) openOutside(url);
+        return { action: 'deny' };
+    });
     mainWindow.webContents.on('will-navigate', (event, url) => {
         if (openEmailLink(url)) event.preventDefault();
+    });
+
+    // Downloads (Backup Database): tell the page how the save ended, so it only says "saved" when
+    // the file was really written (the user can cancel the Save dialog).
+    mainWindow.webContents.session.on('will-download', (event, item, webContents) => {
+        item.once('done', (e, state) => {
+            if (webContents.isDestroyed()) return;
+            const savePath = item.getSavePath();
+            webContents.send('download-done', { state, filename: savePath ? path.basename(savePath) : item.getFilename() });
+        });
     });
 
     mainWindow.on('closed', () => {

@@ -48,12 +48,29 @@ const Settings = () => {
       const a = document.createElement('a');
       a.href = url;
       a.download = `elrms_backup_${new Date().toISOString().split('T')[0]}.sql`;
+      // Desktop app: say "saved" only once the file is really written (the Save dialog can be cancelled).
+      // The file's address is kept until the save has ended, so the download is never cut off.
+      const desktop = window.electronAPI?.onDownloadDone;
+      if (desktop) {
+        const stop = window.electronAPI.onDownloadDone(({ state, filename }) => {
+          stop();
+          window.URL.revokeObjectURL(url);
+          if (state === 'completed') showToast(`Database backup saved: ${filename}`, 'success');
+          else if (state === 'cancelled') showToast('Backup not saved: the save was cancelled.', 'info');
+          else showToast('Backup not saved: the file could not be written. Please try again.', 'error');
+        });
+      }
       document.body.appendChild(a);
       a.click();
-      window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
 
-      showToast('Database backup downloaded successfully.', 'success');
+      if (desktop) {
+        showToast('Choose where to save the backup file.', 'info');
+      } else {
+        // Browser: the download is handed to the browser; free the file's address after it has started.
+        setTimeout(() => window.URL.revokeObjectURL(url), 60000);
+        showToast('Backup file prepared. Check your Downloads folder.', 'success');
+      }
     } catch (error) {
       console.error('Backup Error:', error);
       showToast(error.message || 'Failed to generate backup.', 'error');
