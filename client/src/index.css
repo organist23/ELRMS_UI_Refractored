@@ -1,12 +1,22 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap');
 
 :root {
-  /* Core Colors - Professional Navy & Slate Palette */
-  --primary: #05184eec;
-  --primary-hover: #8e939c;
-  --primary-light: #f1f5f9;
-  --accent: #3b82f6;
-  --accent-light: #eff6ff;
+  /* Brand palette (green): pale #EDEBA6, lime #B5E655, yellow-green #ABC32F, olive #809C13, moss #607C3C.
+     The light colors are too light for white text, so text uses the moss and two darker shades. */
+  --brand-pale: #EDEBA6;
+  --brand-lime: #B5E655;
+  --brand-yellow-green: #ABC32F;
+  --brand-olive: #809C13;
+  --brand-moss: #607C3C;
+  --brand-deep: #3F5525;
+  --focus-ring: rgba(128, 156, 19, 0.25);
+
+  /* Core Colors */
+  --primary: #607C3C;        /* moss: buttons, headings (white text 4.7:1) */
+  --primary-hover: #4A6230;  /* darker moss (white text 6.8:1) */
+  --primary-light: #FAFAF0;  /* pale tint for hover / selected backgrounds */
+  --accent: #5B700C;         /* dark olive: icons and accent text (5.6:1 on white) */
+  --accent-light: #F3F8E4;   /* lime tint for info backgrounds */
 
   --secondary: #64748b;
   --bg-main: #ffffff;
@@ -397,7 +407,7 @@ button {
 
 .input-field:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.08);
+  box-shadow: 0 0 0 4px var(--focus-ring);
 }
 
 .input-field:disabled {
@@ -582,7 +592,7 @@ button {
 .pagination-num.active {
   background: var(--primary);
   color: white;
-  box-shadow: 0 4px 10px rgba(5, 24, 78, 0.2);
+  box-shadow: 0 4px 10px rgba(96, 124, 60, 0.25);
 }
 
 .pagination-num:disabled {
@@ -1065,28 +1075,28 @@ input[type=number] {
    thin green border on all four sides, light top edge + shaded bottom edge,
    soft gradient face and a tight edge shadow underneath (no glow), darker green text */
 .emp-table tbody tr.emp-row.is-selected {
-  filter: drop-shadow(0 1px 1px rgba(4, 120, 87, 0.22));
+  filter: drop-shadow(0 1px 1px rgba(96, 124, 60, 0.22));
 }
 
 .emp-table tbody tr.emp-row.is-selected td,
 .emp-table tbody tr.emp-row.is-selected:hover td {
-  background: linear-gradient(180deg, #f7fefb 0%, #e3fbef 55%, #cdf5e1 100%);
-  border-color: #34d399;
+  background: linear-gradient(180deg, #FDFDF3 0%, #F4F9E1 55%, #E6F3C3 100%);
+  border-color: var(--brand-yellow-green);
   /* light catching the top edge, shade along the bottom edge */
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -1px 0 rgba(5, 150, 105, 0.18);
+    inset 0 -1px 0 rgba(96, 124, 60, 0.18);
 }
 
-.emp-table tbody tr.emp-row.is-selected .emp-id { color: #047857; font-weight: 700; }
-.emp-table tbody tr.emp-row.is-selected .emp-name { color: #064e3b; }
-.emp-table tbody tr.emp-row.is-selected .emp-meta { color: #065f46; }
+.emp-table tbody tr.emp-row.is-selected .emp-id { color: var(--primary-hover); font-weight: 700; }
+.emp-table tbody tr.emp-row.is-selected .emp-name { color: var(--brand-deep); }
+.emp-table tbody tr.emp-row.is-selected .emp-meta { color: var(--primary-hover); }
 
 /* status badge turns solid green with white text on the selected row */
 .emp-table tbody tr.emp-row.is-selected .emp-badge {
-  background: #059669;
+  background: var(--primary);
   color: #fff;
-  box-shadow: 0 1px 2px rgba(5, 150, 105, 0.35);
+  box-shadow: 0 1px 2px rgba(96, 124, 60, 0.35);
 }
 
 .emp-cell {

@@ -6,8 +6,8 @@
   gap: 12px;
   padding: 12px 16px;
   margin-bottom: 20px;
-  background: #eff6ff;
-  border: 1.5px solid #bfdbfe;
+  background: var(--accent-light);
+  border: 1.5px solid var(--brand-pale);
   box-shadow: none;
 }
 
@@ -16,7 +16,7 @@
   height: 34px;
   border-radius: 10px;
   background: #fff;
-  color: #2563eb;
+  color: var(--brand-olive);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -40,14 +40,14 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: #1d4ed8;
+  color: var(--accent);
 }
 
 .rr-chip {
   font-size: 0.65rem;
   font-weight: 700;
-  color: #1d4ed8;
-  background: #dbeafe;
+  color: var(--accent);
+  background: var(--accent-light);
   border-radius: 999px;
   padding: 1px 8px;
 }

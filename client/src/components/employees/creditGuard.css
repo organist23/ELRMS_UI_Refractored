@@ -4,16 +4,16 @@
    .is-reminder (blue) — it is only early in the month
    .is-warn (amber)    — pending leaves would be locked by generating now */
 .cg-notice {
-  --cg-tone: #2563eb;          /* bar, today marker */
-  --cg-tone-text: #1d4ed8;     /* bell, countdown */
-  --cg-tone-tint: #dbeafe;     /* bell tile */
+  --cg-tone: var(--brand-olive);          /* bar, today marker */
+  --cg-tone-text: var(--accent);     /* bell, countdown */
+  --cg-tone-tint: var(--accent-light);     /* bell tile */
   display: flex;
   align-items: center;
   gap: 16px;
   margin: 0 0 24px; /* sits under the Employees page title, above the Generate panel */
   padding: 12px 16px;
   background: #fff;
-  border: 1px solid #dbeafe;
+  border: 1px solid var(--brand-pale);
   border-radius: var(--radius);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
   animation: cg-slide-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -85,7 +85,7 @@
   color: var(--primary); font-weight: 600; font-size: 0.8125rem;
   text-decoration: underline; text-underline-offset: 3px; font-family: inherit;
 }
-.cg-link:hover { color: #1d4ed8; }
+.cg-link:hover { color: var(--accent); }
 .cg-link svg { transition: transform 0.2s ease; }
 .cg-link:hover svg { transform: translateX(2px); }
 
@@ -207,8 +207,8 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--accent-light);
+  color: var(--accent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -246,7 +246,7 @@
   outline: none;
   font-variant-numeric: tabular-nums;
 }
-.mc-period:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+.mc-period:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
 .mc-period-sep { color: #94a3b8; font-weight: 600; }
 
 /* labels kept for screen readers only */

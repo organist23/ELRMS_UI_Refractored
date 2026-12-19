@@ -84,11 +84,11 @@ export const NotificationProvider = ({ children }) => {
             gap: '12px',
             pointerEvents: 'auto',
             minWidth: '300px',
-            borderLeft: `4px solid ${toast.type === 'success' ? '#10b981' : toast.type === 'error' ? '#ef4444' : '#3b82f6'}`
+            borderLeft: `4px solid ${toast.type === 'success' ? '#10b981' : toast.type === 'error' ? '#ef4444' : 'var(--brand-olive)'}`
           }}>
             {toast.type === 'success' && <CheckCircle size={20} color="#10b981" />}
             {toast.type === 'error' && <AlertCircle size={20} color="#ef4444" />}
-            {toast.type === 'info' && <Info size={20} color="#3b82f6" />}
+            {toast.type === 'info' && <Info size={20} color="var(--brand-olive)" />}
             <span style={{ fontWeight: '500', fontSize: '0.9375rem', color: '#1e293b' }}>{toast.message}</span>
           </div>
         ))}

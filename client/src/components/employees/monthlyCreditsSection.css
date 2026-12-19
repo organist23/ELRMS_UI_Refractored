@@ -61,7 +61,7 @@
   font-weight: 700;
   white-space: nowrap;
 }
-.mcs-chip.is-info  { background: #dbeafe; color: #1d4ed8; }
+.mcs-chip.is-info  { background: var(--accent-light); color: var(--accent); }
 .mcs-chip.is-warn  { background: #fef3c7; color: #b45309; }
 .mcs-chip.is-done  { background: var(--success-light); color: #047857; }
 .mcs-chip.is-muted { background: #f1f5f9; color: #475569; }
@@ -87,7 +87,7 @@
 .mcs-toggle:hover { background: #f1f5f9; border-color: var(--border); color: var(--text-main); }
 
 .mcs-toggle:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--brand-olive);
   outline-offset: 2px;
   border-radius: 8px;
 }

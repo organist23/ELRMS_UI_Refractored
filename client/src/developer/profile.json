@@ -1,0 +1,41 @@
+{
+  "name": "Keiphil P. Guimba",
+  "title": "Software Developer",
+  "email": "guimbakeiphil23@gmail.com",
+  "photo": "keiphil-guimba.png",
+  "assignment": {
+    "type": "On-the-Job Training (OJT)",
+    "office": "Human Resource Management Office (HRMO)",
+    "period": "March to May 2026"
+  },
+  "aboutMe": "I am a software developer who completed my On-the-Job Training (OJT) at the Human Resource Management Office (HRMO) from March to May 2026, where I designed and developed this system.",
+  "systemName": "ELRMS (Employee Leave Record Management System)",
+  "systemGoal": "To give the Human Resource Management Office (HRMO) one accurate and traceable record of every employee's leave credits, replacing manual computation so that leave is processed faster, errors are avoided, and every balance can be explained with proof.",
+  "systemFeatures": [
+    {
+      "title": "Leave applications",
+      "text": "Encode, approve, disapprove and correct leave applications; the paid and unpaid days are computed automatically from the employee's balance."
+    },
+    {
+      "title": "Monthly credits",
+      "text": "Generate the monthly Vacation and Sick Leave credits (1.25 days each) for all employees in one step."
+    },
+    {
+      "title": "Tardiness",
+      "text": "Convert tardiness into equivalent days and deduct them from Vacation Leave."
+    },
+    {
+      "title": "Monetization",
+      "text": "Monetize Vacation and Sick Leave credits within the available balance."
+    },
+    {
+      "title": "Yearly rollover",
+      "text": "Carry balances forward to the new year and reset privilege leaves to their annual limits."
+    },
+    {
+      "title": "Leave card",
+      "text": "View and print each employee's leave card, built from the recorded transactions."
+    }
+  ],
+  "systemTrust": "Every transaction is written to a ledger together with the balance after it. Months that are already closed are locked, and every correction keeps a history of what changed, who changed it and why."
+}
