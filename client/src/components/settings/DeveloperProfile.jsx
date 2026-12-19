@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mail, Briefcase, CalendarDays, Info, Copy } from 'lucide-react';
+import { Mail, Briefcase, CalendarDays, Info, Copy, AppWindow } from 'lucide-react';
 import { useNotification } from '../../context/NotificationContext';
 import profile from '../../developer/profile.json';
 import photo from '../../developer/keiphil-guimba.png';
@@ -8,9 +8,12 @@ import './developerProfile.css';
 // Settings > About: who developed the system and what it is for (read-only, data from src/developer/).
 // The email opens Gmail's compose window in the default browser, in the Google account signed in there
 // (main.js hands Gmail compose links to the browser instead of opening them inside the app).
+// For users who do not use Gmail: "Email app" (this computer's email app, e.g. Outlook) and "Copy".
 const DeveloperProfile = () => {
   const { showToast } = useNotification();
-  const composeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(profile.email)}&su=${encodeURIComponent('ELRMS inquiry')}`;
+  const subject = encodeURIComponent('ELRMS inquiry');
+  const composeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(profile.email)}&su=${subject}`;
+  const mailtoUrl = `mailto:${profile.email}?subject=${subject}`;
   const copyEmail = async () => {
     try {
       await navigator.clipboard.writeText(profile.email);
@@ -35,9 +38,13 @@ const DeveloperProfile = () => {
         <p className="dev-title">{profile.title}</p>
 
         <div className="dev-email-row">
-          <a className="dev-email" href={composeUrl} target="_blank" rel="noopener noreferrer" title="Write an email in Gmail">
+          <a className="dev-email" href={composeUrl} target="_blank" rel="noopener noreferrer" title="Write the email in Gmail (opens in your browser)">
             <Mail size={16} aria-hidden="true" />
             <span>{profile.email}</span>
+          </a>
+          <a className="dev-copy" href={mailtoUrl} title="Write the email with this computer's email app (e.g. Outlook)">
+            <AppWindow size={15} aria-hidden="true" />
+            <span>Email app</span>
           </a>
           <button type="button" className="dev-copy" onClick={copyEmail} aria-label="Copy email address" title="Copy email address">
             <Copy size={15} aria-hidden="true" />

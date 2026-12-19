@@ -11,7 +11,7 @@ The **About** tab in Settings shows the contents of this folder.
 
 - **Text:** edit `profile.json`. Keep it valid JSON (double quotes, commas between fields).
 - **Photo:** replace `keiphil-guimba.png` with a new picture of the same name. To use another file name,
-  put it in this folder and update `"photo"` in `profile.json` and the import in
+  put it in this folder and change the photo import at the top of
   `client/src/components/settings/DeveloperProfile.jsx`.
 - Rebuild the app (`npm run build` in `client/`) so the installed app gets the change.
 

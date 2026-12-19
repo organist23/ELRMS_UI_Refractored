@@ -113,7 +113,7 @@
 
 @media (max-width: 720px) {
   .dev-card { flex-direction: column; align-items: center; text-align: center; }
-  .dev-facts { justify-content: center; }
+  .dev-facts, .dev-email-row, .dev-heading { justify-content: center; }
 }
 
 .dev-system-name {
@@ -183,6 +183,7 @@
   color: var(--text-muted);
   font-weight: 600;
   font-size: 0.8125rem;
+  text-decoration: none;
 }
 .dev-copy:hover { color: var(--primary); border-color: var(--primary); }
 .dev-copy:focus-visible { outline: 2px solid var(--brand-olive); outline-offset: 2px; }
