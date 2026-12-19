@@ -55,7 +55,7 @@
 
 .li-seg button:focus-visible, .li-arrow:focus-visible, .li-today:focus-visible,
 .li-stat:focus-visible, .li-bar:focus-visible, .li-name:focus-visible, .li-close:focus-visible, .li-chip-btn:focus-visible {
-  outline: 2px solid #2563eb; outline-offset: 2px;
+  outline: 2px solid var(--brand-olive); outline-offset: 2px;
 }
 
 /* body: number + office chart */
@@ -141,7 +141,7 @@
 .li-muted { color: var(--text-muted); }
 .li-type {
   display: inline-block; margin: 0 4px 4px 0; padding: 2px 8px; border-radius: 999px;
-  background: #eef2ff; color: #3730a3; font-size: 0.7rem; font-weight: 700; white-space: nowrap;
+  background: var(--accent-light); color: var(--accent); font-size: 0.7rem; font-weight: 700; white-space: nowrap;
 }
 .li-days { display: block; font-weight: 600; color: var(--text-main); }
 .li-back { display: block; font-weight: 700; color: #047857; white-space: nowrap; }
@@ -156,7 +156,7 @@
 }
 .li-refresh:hover:not(:disabled) { background: #f8fafc; color: var(--text-main); }
 .li-refresh:disabled { opacity: 0.6; cursor: default; }
-.li-refresh:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.li-refresh:focus-visible { outline: 2px solid var(--brand-olive); outline-offset: 2px; }
 .li-spin { animation: li-rotate 0.9s linear infinite; }
 @keyframes li-rotate { to { transform: rotate(360deg); } }
 
