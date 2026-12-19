@@ -159,7 +159,7 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
         </div>
 
         {edit?.note && (
-          <p className="text-small font-bold" style={{ background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', borderRadius: '8px', padding: '10px 14px', marginTop: '-16px', marginBottom: '20px', lineHeight: 1.5 }}>
+          <p className="text-small font-bold" style={{ background: 'var(--accent-light)', border: '1px solid var(--brand-pale)', color: 'var(--accent)', borderRadius: '8px', padding: '10px 14px', marginTop: '-16px', marginBottom: '20px', lineHeight: 1.5 }}>
             {edit.note}
           </p>
         )}
