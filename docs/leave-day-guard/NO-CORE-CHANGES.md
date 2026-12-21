@@ -1,7 +1,9 @@
 # Proof: existing core logic was not changed
 
-**Baseline:** `a47ad51` · **Covers:** steps 1 to 3
+**Baseline:** `a47ad51` · **Covers:** the complete feature (steps 1 to 4)
 
+- Of the 102 app files in the baseline (everything outside `docs/`), **98 are byte-identical**, 4 changed and
+  none was removed.
 - Every existing server file except `server/index.js` is **byte-identical** to the baseline.
 - `server/index.js` has **two added lines** and nothing removed:
 

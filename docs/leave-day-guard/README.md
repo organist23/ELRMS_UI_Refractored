@@ -8,7 +8,7 @@
 | 1 | Holiday list: automatic detection and Settings > Holidays | Done |
 | 2 | Server refuses duplicate leaves and leaves holidays out, for Encode and Edit | Done |
 | 3 | The form shows holidays left out, the corrected days and any conflict | Done |
-| 4 | Final documentation and core proof | In progress |
+| 4 | Final documentation and core proof | Done |
 
 ## The form
 
@@ -27,6 +27,12 @@ The same form is used for Encode (Employees and Leave Card) and for Edit (Approv
   ![Edit with a new count](screenshots/edit-recount.png)
 - If the check cannot be reached, the form still works. The server checks again on every save.
 - A double click sends the leave once.
+
+## First use
+
+1. Restart the app so the server loads the new code. The `holidays` table is created automatically.
+2. In Settings > Holidays, add this year's announced and local holidays, and turn off any that were moved.
+3. Use Check leaves on each holiday to find leaves to correct.
 
 ## Rules when a leave is filed or edited
 
