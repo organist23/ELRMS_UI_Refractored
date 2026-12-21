@@ -78,33 +78,6 @@ const EmployeeDetails = ({ selectedEmp, audit, yearlyHistory, navigate, handleDe
           </button>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 12px', marginBottom: '20px', overflowWrap: 'anywhere' }}>
-          <div className="info-item">
-            <label className="label" style={{ fontSize: '0.6rem', opacity: 0.7 }}>Civil Status</label>
-            <span className="font-bold" style={{ fontSize: '0.85rem' }}>{selectedEmp.civil_status || 'N/A'}</span>
-          </div>
-          <div className="info-item">
-            <label className="label" style={{ fontSize: '0.6rem', opacity: 0.7 }}>TIN</label>
-            <span className="font-bold" style={{ fontSize: '0.85rem' }}>{selectedEmp.tin || 'N/A'}</span>
-          </div>
-          <div className="info-item">
-            <label className="label" style={{ fontSize: '0.6rem', opacity: 0.7 }}>GSIS Policy</label>
-            <span className="font-bold" style={{ fontSize: '0.85rem' }}>{selectedEmp.gsis_policy || 'N/A'}</span>
-          </div>
-          <div className="info-item">
-            <label className="label" style={{ fontSize: '0.6rem', opacity: 0.7 }}>Status</label>
-            <span className="badge badge-approved" style={{ fontSize: '0.65rem', padding: '2px 8px' }}>{selectedEmp.status}</span>
-          </div>
-          <div className="info-item">
-            <label className="label" style={{ fontSize: '0.6rem', opacity: 0.7 }}>Entrance of Duty</label>
-            <span className="font-bold" style={{ fontSize: '0.85rem' }}>{new Date(selectedEmp.entrance_of_duty).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
-          </div>
-          <div className="info-item">
-            <label className="label" style={{ fontSize: '0.6rem', opacity: 0.7 }}>Office</label>
-            <span className="font-bold" style={{ fontSize: '0.85rem' }}>{selectedEmp.office}</span>
-          </div>
-        </div>
-
         <h4 className="font-bold mb-12" style={{ fontSize: '0.75rem', color: 'var(--secondary)', borderBottom: '1px solid var(--border)', paddingBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.08em', opacity: 0.8 }}>Leave Credits</h4>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
