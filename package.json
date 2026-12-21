@@ -1,6 +1,6 @@
 {
   "name": "elrms_final",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.",
   "main": "main.js",
   "scripts": {
