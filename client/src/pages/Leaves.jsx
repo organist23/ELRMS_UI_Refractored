@@ -30,21 +30,25 @@ const LEAVE_FIELD = {
 };
 
 // Note at the top of Edit for an approved leave (text only). Saving runs Undo, which gives back only the days with
-// pay, and then Approve, which splits the days into paid and unpaid again from the balance at that moment.
-const approvedNote = ({ with_pay, without_pay }) => {
+// pay, and then Approve, which splits the days into paid and unpaid again from the balance at that moment. Only
+// Vacation and Sick Leave may be partly without pay: for the other types the server refuses the save when the
+// credits do not cover all the days.
+const approvedNote = ({ leave_type, with_pay, without_pay }) => {
   const paid = Number(with_pay);
   const unpaid = Number(without_pay);
-  let effect = 'Example: if you change 3 days to 2 days, 1 day goes back to the employee.';
+  const mayBeUnpaid = ['Vacation Leave', 'Sick Leave'].includes(leave_type);
+  const needsCredits = `To keep it as ${leave_type}, the employee needs enough credits for all the days.`;
+  let effect = 'Example: changing 3 days to 2 days gives 1 day back.';
   if (unpaid > 0) {
-    effect = `This leave has ${unpaid} day${unpaid === 1 ? '' : 's'} without pay, so making it shorter may not add days back to the balance. `
-      + 'Saving any change, even only the reason, works out the pay again from the current balance: if the employee has credits now, days without pay may become paid and be deducted.';
+    effect = `It has ${unpaid} day${unpaid === 1 ? '' : 's'} without pay. ${mayBeUnpaid ? 'If the employee has credits now, saving may deduct them.' : needsCredits}`;
   } else if (!(paid > 0)) {
-    effect = 'This leave has no paid or unpaid days on record, so no days are given back. Saving any change may deduct its days from the balance.';
+    effect = `No deducted days are recorded for it. ${mayBeUnpaid ? 'Saving may deduct its days.' : needsCredits}`;
   }
   return [
-    'This leave is already approved. Change only what is wrong, then click Save Changes. The balance is corrected for you.',
+    'This leave is already approved. Fix what is wrong, then click Save Changes.',
     effect,
-    paid > 0 ? 'Any balance shown here already has the days of this leave added back.' : '',
+    // the form shows balances only for Force Leave
+    paid > 0 && leave_type === 'Force Leave' ? 'The balances below already include its days.' : '',
   ].filter(Boolean).join(' ');
 };
 

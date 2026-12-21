@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { LEAVE_BALANCE_FIELD } = require('../helpers/leaveTypes');
+const { LEAVE_TYPES } = require('../constants');
 const { isRealDay, dayText } = require('../helpers/leaveDates');
 const { examine, holidaysCounted, showDays, monthLock, monthOrRolloverLock, holdEmployee, findApplication } = require('../helpers/leaveDayRules');
 
@@ -16,7 +17,8 @@ const router = express.Router();
 // and refuses a leave that
 //   - shares a leave day with another pending or approved leave of the same employee (any leave type),
 //   - counts a holiday as a leave day (Maternity Leave runs in calendar days, so it may),
-//   - has dates that cannot be read, because neither rule could be checked.
+//   - has dates that cannot be read, because neither rule could be checked,
+//   - on Approve: is of a type that needs credits for every day, and the credits do not cover it.
 // Everything else goes on with next() to the original handler, with the request unchanged. The guard never
 // changes the request, a leave, a balance or the ledger. Its only write is a line in the correction history
 // when the admin confirms going on over a leave from a closed month.
@@ -130,12 +132,30 @@ const guardEdit = (saving) => async (req, res, next) => {
 router.post('/api/leaves/:id/details/check', guardEdit(false));
 router.put('/api/leaves/:id/details', guardEdit(true));
 
+// Leave types that may not be without pay: filing and editing refuse them when the credits are short, so Approve
+// must too (other leaves may have used the credits since). Vacation and Sick Leave may be partly without pay.
+// Force Leave is left out on purpose: a refused one would have to be rejected, and Reject moves all its days to VL
+// even when Force Leave has none left (see docs/approve-credit-check/PLAN.md).
+const NEEDS_FULL_CREDITS = [LEAVE_TYPES.SPECIAL, LEAVE_TYPES.WELLNESS, LEAVE_TYPES.SOLO_PARENT, LEAVE_TYPES.MATERNITY, LEAVE_TYPES.PATERNITY, LEAVE_TYPES.SBW];
+
+// Returns why the credits do not cover this leave, or null. Read-only.
+async function creditsShort(app) {
+    if (!NEEDS_FULL_CREDITS.includes(app.leave_type)) return null;
+    const [rows] = await db.execute('SELECT * FROM leave_balances WHERE employee_id = ?', [app.employee_id]);
+    if (rows.length === 0) return null; // left to the original handler
+    const credits = parseFloat(rows[0][LEAVE_BALANCE_FIELD[app.leave_type]] || 0);
+    const needed = parseFloat(app.num_days || 0);
+    if (needed <= credits) return null;
+    return `Not enough ${app.leave_type} credits: ${credits} left, ${needed} needed. `
+        + (credits > 0 ? 'Click Edit to shorten it, or Disapprove.' : 'Click Disapprove.');
+}
+
 // Approve. A leave filed before these rules, or before a holiday was added, was never checked.
 // A leave that was approved before and then undone (Undo keeps with_pay / without_pay) is different:
 //   - approved again by the edit steps in client/src/utils/corrections.js: always allowed. The new details were
 //     checked when they were saved, and the original ones must be able to go back;
 //   - approved again by hand (the Approve button sends manual: true): holidays are checked, but an older
-//     duplicate that was already approved once may be approved again.
+//     duplicate that was already approved once may be approved again. The credits are checked as well.
 router.post('/api/leaves/approve', async (req, res, next) => {
     try {
         const body = req.body || {};
@@ -147,6 +167,8 @@ router.post('/api/leaves/approve', async (req, res, next) => {
         const approvedBefore = Number(app.with_pay) + Number(app.without_pay) > 0;
         if (approvedBefore && body.manual !== true) return next();
         if (await monthLock(app.applied_at, 'Approve')) return next();
+        const short = await creditsShort(app);
+        if (short) return refuse(res, { error: short });
         const d = await decide(app.employee_id, app, app, { compare: !approvedBefore, confirmed: body.confirm_closed === true });
         if (d.error) {
             if (d.correct_days === null) {
