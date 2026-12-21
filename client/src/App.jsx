@@ -13,8 +13,40 @@ import Settings from './pages/Settings';
 import { NotificationProvider } from './context/NotificationContext';
 import api, { authHeader } from './utils/api';
 
+// Is the login saved on this computer still valid? Closing the app ends every session, so it usually is not.
+// Any small request that needs a login will do: the server answers 401 when the session has ended.
+// While the server is still starting there is no answer, so it is asked again for a few seconds.
+const savedLoginIsValid = async () => {
+  for (const start = Date.now(); Date.now() - start < 5000;) {
+    try {
+      // validateStatus: a 401 is an answer here, so the page is not reloaded as in utils/api.js
+      const { status } = await api.get('/leaves/filing-status', { validateStatus: () => true, timeout: 3000 });
+      return status !== 401;
+    } catch {
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+  }
+  return false;
+};
+
 const App = () => {
   const [user, setUser] = React.useState(JSON.parse(localStorage.getItem('admin_user')));
+  // A saved login is checked before any page is shown, so the dashboard does not flash before the login screen
+  const [checking, setChecking] = React.useState(!!user);
+
+  React.useEffect(() => {
+    if (!checking) return;
+    let current = true;
+    savedLoginIsValid().then((valid) => {
+      if (!current) return;
+      if (!valid) {
+        localStorage.removeItem('admin_user');
+        setUser(null);
+      }
+      setChecking(false);
+    });
+    return () => { current = false; };
+  }, []);
 
   const handleLogin = (userData) => {
     localStorage.setItem('admin_user', JSON.stringify(userData));
@@ -27,6 +59,8 @@ const App = () => {
     localStorage.removeItem('admin_user');
     setUser(null);
   };
+
+  if (checking) return null; // only the plain background
 
   return (
     <NotificationProvider>
