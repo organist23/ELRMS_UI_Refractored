@@ -2,11 +2,13 @@
 //
 // Most stored leaves have only the typed "inclusive dates" text (e.g. "DECEMBER 18, 28-29"), so the days are
 // read from that text, with the same rules as the dashboard (client/src/components/dashboard/leaveCalendar.js).
-// Also understood here: "DEC 28 - JAN 2" (the text the form writes for a range over two months) and a typed
-// year. date_from / date_to are used when the text cannot be read.
+// Also understood here: "DEC 28 - JAN 2" (the text the form writes for a range over two months), a typed
+// year and a note such as "(3 DAYS)". Other words or numbers make the text unreadable; they are never guessed.
+// date_from / date_to are used when the text cannot be read.
 // Days are 'YYYY-MM-DD' strings; the arithmetic is in UTC, so a timezone can never shift a day.
 
-const MON3 = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MONTHS = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+const IGNORED_WORDS = /^(AND|MON|TUES?|WED|THU|THURS?|FRI|SAT|SUN|MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY)$/;
 const DAY_MS = 86400000;
 const MAX_RANGE_DAYS = 366;
 
@@ -31,6 +33,26 @@ function dayText(v) {
     if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : iso(v.getFullYear(), v.getMonth(), v.getDate());
     const s = String(v).slice(0, 10);
     return isRealDay(s) ? s : null;
+}
+
+// Number of letters to change, add or remove to turn a into b
+function distance(a, b) {
+    let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+        const next = [i];
+        for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        row = next;
+    }
+    return row[b.length];
+}
+
+// 'DEC', 'SEPT', 'DECEMBER' or a small typo such as 'SEPETEMBER' or 'DCEMBER' -> 0-11, else -1
+function monthOf(word) {
+    const w = word.toUpperCase();
+    if (w.length < 3) return -1;
+    const exact = MONTHS.findIndex(m => m.startsWith(w));
+    if (exact !== -1) return exact;
+    return MONTHS.findIndex(m => m.length > 5 && distance(w, m) <= 2);
 }
 
 function rangeDays(from, to) {
@@ -58,21 +80,24 @@ function yearFor(month, refDay, from, to) {
     return ry;
 }
 
-// "DECEMBER 18, 28-29" -> ['2026-12-18', ...], or null when it cannot be read
-function parseInclusiveDates(text, { appliedAt, dateFrom = null, dateTo = null }) {
-    const refDay = dateFrom || appliedAt;
-    if (!text || !refDay) return null;
-    const src = String(text).replace(/[\u2012-\u2015]/g, '-').replace(/\b(to|thru|through|until)\b/gi, '-');
-    // 1-5: "28[, 2026] - JAN 2[, 2027]"   6: year   7: month name   8-9: "28-29"   10: "18"
+// Splits the text into parts { m1, d1, y1, m2, d2, y2 } (a year is null when it was not typed). Null when any
+// piece of it is not understood: guessing could count or compare a day that was never requested.
+function readParts(text) {
+    if (!text) return null;
+    const src = String(text).replace(/[\u2012-\u2015]/g, '-')
+        .replace(/\b(?:\d+(?:\.\d+)?|half|whole|one)[\s-]*(?:(?:working|calendar)\s*)?days?\b/gi, ' ') // "(3 DAYS)" is a note
+        .replace(/\b(to|thru|through|until)\b/gi, '-');
+    if (/\d[.:]\d/.test(src) || /(^|\D)(\d{3}|\d{5,})(?!\d)/.test(src)) return null;
+    // 1-5: "28[, 2026] - JAN 2[, 2027]"   6: year   7: word   8-9: "28-29"   10: "18"
     const re = /(\d{1,2})(?:\s*,?\s*(\d{4}))?\s*-\s*([A-Za-z]{3,})\.?\s*(\d{1,2})(?!\d)(?:\s*,?\s*(\d{4}))?|(\d{4})|([A-Za-z]+)\.?|(\d{1,2})\s*-\s*(\d{1,2})(?!\d)|(\d{1,2})/g;
-    const parts = []; // { m1, d1, y1, m2, d2, y2 }
+    const onlySpacing = (t) => /^[\s,;&/().=]*$/.test(t); // a dash left over is a range that was not understood
+    const parts = [];
     let month = null;
     let leading = null; // a year typed before the first month
     let last = 0;
     let m;
-    const monthOf = (word) => MON3.indexOf(word.slice(0, 3).toUpperCase()); // tolerant of typos like SEPETEMBER
     while ((m = re.exec(src)) !== null) {
-        if (src.slice(last, m.index).includes('-')) return null; // a range that was not understood
+        if (!onlySpacing(src.slice(last, m.index))) return null;
         last = re.lastIndex;
         if (m[1]) {
             const m2 = monthOf(m[3]);
@@ -82,31 +107,36 @@ function parseInclusiveDates(text, { appliedAt, dateFrom = null, dateTo = null }
             month = m2;
         } else if (m[6]) {
             // a year belongs to the dates typed before it ("DEC 28-29, JAN 4, 2027")
-            const open = [];
-            for (let i = parts.length - 1; i >= 0 && parts[i].y1 === null; i--) open.push(parts[i]);
-            if (!open.length && !parts.length) leading = Number(m[6]);
-            for (const p of open) {
-                p.y1 = Number(m[6]) - (p.m1 > month ? 1 : 0);
-                p.y2 = p.m2 === null ? null : Number(m[6]) - (p.m2 > month ? 1 : 0);
+            if (!parts.length) leading = Number(m[6]);
+            for (let i = parts.length - 1; i >= 0 && parts[i].y1 === null; i--) {
+                parts[i].y1 = Number(m[6]) - (parts[i].m1 > month ? 1 : 0);
             }
         } else if (m[7]) {
-            const idx = monthOf(m[7]);
-            if (idx !== -1) month = idx; // words like "AND" are ignored
+            if (IGNORED_WORDS.test(m[7].toUpperCase())) continue;
+            month = monthOf(m[7]);
+            if (month === -1) return null; // a word that is not a month
         } else {
             if (month === null) return null; // a day number before any month name
             const d1 = Number(m[8] || m[10]);
             const d2 = Number(m[9] || m[10]);
-            const wraps = d2 < d1; // "JANUARY 30-2" runs into the next month
-            const m2 = wraps ? (month + 1) % 12 : month;
+            const m2 = d2 < d1 ? (month + 1) % 12 : month; // "JANUARY 30-2" runs into the next month
             parts.push({ m1: month, d1, y1: null, m2, d2, y2: null });
             month = m2;
         }
     }
-    if (src.slice(last).includes('-') || !parts.length) return null;
+    if (!onlySpacing(src.slice(last)) || !parts.length) return null;
+    if (leading !== null && parts[0].y1 === null) parts[0].y1 = leading;
+    return parts;
+}
 
+// "DECEMBER 18, 28-29" -> ['2026-12-18', ...], or null when it cannot be read
+function parseInclusiveDates(text, { appliedAt, dateFrom = null, dateTo = null }) {
+    let ref = dateFrom || appliedAt;
+    const parts = ref ? readParts(text) : null;
+    if (!parts) return null;
     const days = new Set();
     for (const p of parts) {
-        const y1 = p.y1 ?? leading ?? yearFor(p.m1, refDay, dateFrom, dateTo);
+        const y1 = p.y1 ?? yearFor(p.m1, ref, dateFrom, dateTo);
         const y2 = p.y2 ?? (p.m2 < p.m1 ? y1 + 1 : y1);
         const a = iso(y1, p.m1, p.d1);
         const b = iso(y2, p.m2, p.d2);
@@ -114,8 +144,18 @@ function parseInclusiveDates(text, { appliedAt, dateFrom = null, dateTo = null }
         const range = rangeDays(a, b);
         if (!range) return null;
         range.forEach(d => days.add(d));
+        ref = b; // the next month in the list is close to this one
     }
     return [...days].sort();
+}
+
+// Typed without a year, 4 to 8 months away from the filing month: it could be the last or the next one
+function yearIsUnclear(leave) {
+    const ref = dayText(leave.applied_at);
+    const parts = readParts(leave.inclusive_dates);
+    if (!ref || !parts || dayText(leave.date_from) || parts[0].y1 !== null) return false;
+    const gap = Math.abs(parts[0].m1 + 1 - Number(ref.slice(5, 7)));
+    return gap >= 4 && gap <= 8;
 }
 
 // Every calendar day the leave covers, Sundays and holidays included; null when it cannot be read.
@@ -139,4 +179,4 @@ function splitLeaveDays(days, leaveType, holidays) {
     };
 }
 
-module.exports = { CALENDAR_DAY_LEAVES, isRealDay, dayText, parseInclusiveDates, coveredDays, splitLeaveDays };
+module.exports = { CALENDAR_DAY_LEAVES, isRealDay, dayText, parseInclusiveDates, yearIsUnclear, coveredDays, splitLeaveDays };

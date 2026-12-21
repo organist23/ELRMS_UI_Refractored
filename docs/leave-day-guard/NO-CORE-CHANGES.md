@@ -1,11 +1,11 @@
 # Proof: existing core logic was not changed
 
-**Baseline:** `a47ad51` · **Covers:** the complete feature (steps 1 to 4)
+**Baseline:** `a47ad51` · **Covers:** the complete feature (steps 1 to 5, including the code-review fixes)
 
-- Of the 102 app files in the baseline (everything outside `docs/`), **98 are byte-identical**, 4 changed and
+- Of the 102 app files in the baseline (everything outside `docs/`), **95 are byte-identical**, 7 changed and
   none was removed.
 - Every existing server file except `server/index.js` is **byte-identical** to the baseline.
-- `server/index.js` has **two added lines** and nothing removed:
+- `server/index.js` has **three added lines** and nothing removed:
 
 ```diff
 +app.use(require('./routes/leaveGuard')); // duplicate leaves and holidays; must stay before leaves and corrections
@@ -13,18 +13,27 @@
  ...
  app.use(require('./routes/corrections'));
 +app.use(require('./routes/holidays'));
++app.use(require('./routes/leaveCancel'));
  app.use(require('./routes/system'));
 ```
 
-- Three existing client files changed:
+- Six existing client files changed. None of them computes balances:
   - `client/src/pages/Settings.jsx`: one new tab.
-  - `client/src/pages/Leaves.jsx`: one added line, the id of the leave being edited.
+  - `client/src/pages/Leaves.jsx`: Edit passes the leave's id and can cancel a leave; Approve tells the server it was
+    clicked by hand and shows a closed-month confirmation.
   - `client/src/components/modals/EncodeLeaveModal.jsx`: the day check and its messages. With no holiday and no
     duplicate, Encode sends the same request as before. Its own day counting (`countLeaveDays` and the typed
     dates) is unchanged. Edit always sends the server's count.
+  - `client/src/components/leaves/CorrectionHistoryModal.jsx`: one label.
+  - `client/src/components/dashboard/LeaveInsights.jsx`, `leaveCalendar.js`: "Who's on leave" uses the holiday
+    list. Display only; `leaveCalendar.js` was unchanged until step 5.
 - The edit steps in `client/src/utils/corrections.js` (check, Undo, save, Approve, put back) are byte-identical.
-- `server/routes/leaveGuard.js` only reads. It refuses a request, or passes it on unchanged to the original
-  handler. Approve, Undo and Reject do not go through it.
+- `server/routes/leaveGuard.js` refuses a request, or passes it on to the original handler, which runs as before.
+  Apply, Edit and Approve go through it; Undo and Reject do not. It never writes to leaves, balances or the ledger.
+  Its only write is one history line, when the admin confirms over a closed-month leave.
+- `server/routes/leaveCancel.js` is separate from the core. It works only on a pending leave without leave days,
+  sets its status to Rejected and adds a history line. An approved leave first goes through the original Undo, which
+  returns the days.
 - **Behaviour check:** the same 21 apply, approve, undo and reject calls give identical answers, balances,
   ledger rows and stored leaves with and without the guard (`tests/guard_api_test.js`).
 - The holiday routes write only to the new `holidays` table. The test compares balances, leaves and ledger before
@@ -59,7 +68,6 @@ same  fe07527270  server/routes/tardy.js
 same  7cb77eb4b0  server/schema.sql
 same  713360b98d  client/src/utils/leaveDays.js
 same  05796f5497  client/src/utils/corrections.js
-same  6a0c138b72  client/src/components/dashboard/leaveCalendar.js
 same  557fc5c1a3  client/src/pages/LeaveCardReport.jsx
 ```
 

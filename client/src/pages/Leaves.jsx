@@ -12,6 +12,7 @@ import MonetizeModal from '../components/modals/MonetizeModal';
 import CorrectionHistoryModal from '../components/leaves/CorrectionHistoryModal';
 import { toDateInputValue } from '../utils/dateInput';
 import { fetchEmployee, fetchCorrectionSummary, editPendingLeave, editApprovedLeave, editTardy, editMonetization, parseMonetizationPeriod } from '../utils/corrections';
+import { cancelLeave } from '../utils/cancelLeave';
 import { useNotification } from '../context/NotificationContext';
 import './approvalQueue.css';
 
@@ -180,7 +181,19 @@ const Leaves = () => {
 
     try {
       setProcessing(true);
-      await api.post(`/leaves/${action}`, { application_id: id });
+      if (action === 'approve') {
+        // manual: the days are checked first (holidays, duplicates), see server/routes/leaveGuard.js
+        const send = (more = {}) => api.post('/leaves/approve', { application_id: id, manual: true, ...more });
+        try {
+          await send();
+        } catch (err) {
+          if (!err.response?.data?.can_confirm) throw err;
+          if (!(await confirm('Leave From a Closed Month', `${err.response.data.error} Approve anyway?`))) return;
+          await send({ confirm_closed: true });
+        }
+      } else {
+        await api.post(`/leaves/${action}`, { application_id: id });
+      }
       showToast(`${action.charAt(0).toUpperCase() + action.slice(1)} completed successfully.`, 'success');
       fetchPendingAndTardy();
       fetchHistory();
@@ -347,7 +360,8 @@ const Leaves = () => {
               : 'The leave stays in Pending Requests. Balances change only when it is approved.',
             onSave: (details) => editing.record.status === 'Approved'
               ? editApprovedLeave(editing.record, details)
-              : editPendingLeave(editing.record, details)
+              : editPendingLeave(editing.record, details),
+            onCancel: () => cancelLeave(editing.record)
           }}
         />
       )}

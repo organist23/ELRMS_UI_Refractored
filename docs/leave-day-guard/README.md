@@ -1,7 +1,7 @@
 # Leave day guard: holidays and duplicate leaves
 
 **Branch:** `feature/leave-day-guard` · **Baseline:** `ui/toast-card` at `a47ad51` ·
-[Test report](TEST-REPORT.md) · [Proof that the core is unchanged](NO-CORE-CHANGES.md)
+[Test report](TEST-REPORT.md) · [Code-review fixes](REVIEW-FIXES.md) · [Proof that the core is unchanged](NO-CORE-CHANGES.md)
 
 | Step | What | Status |
 |---|---|---|
@@ -9,6 +9,7 @@
 | 2 | Server refuses duplicate leaves and leaves holidays out, for Encode and Edit | Done |
 | 3 | The form shows holidays left out, the corrected days and any conflict | Done |
 | 4 | Final documentation and core proof | Done |
+| 5 | [Code-review fixes](REVIEW-FIXES.md) | Done |
 
 ## The form
 
@@ -44,12 +45,17 @@ The same form is used for Encode (Employees and Leave Card) and for Edit (Approv
 | Every day is a holiday | Refused: no leave is needed |
 | Maternity Leave over a holiday | Allowed, calendar days |
 | Dates without a month, such as `14-16`, and no Date From / Date To | Refused |
+| A pending leave is approved | Same checks as filing |
+| The other leave is from a closed month | Allowed after the admin confirms that its days were given back |
+| A saved leave made only of holidays | Edit > Cancel This Leave |
+| Dates without a year, 4 to 8 months from the filing month | Refused until the year is clear |
 | Edit that keeps the same days, such as a new reason | Not compared with other leaves again; holidays are still checked |
 | Edit of an approved leave | Checked before the approval is undone, so a refusal changes nothing |
 
 - The day count is never changed silently, and the Inclusive Dates text stays as typed.
 - Two leaves that share only a holiday or a Sunday are not duplicates, because neither uses a leave day there.
-- A leave whose own dates cannot be read cannot be compared. One is stored today: #584 (`14-16`).
+- A leave whose own dates cannot be read cannot be compared. The form and Check leaves name it. One is stored
+  today: #584 (`14-16`).
 - Closed month, pending rollover and invalid values still give the original messages.
 - If re-approving an edited leave fails, the app puts the original back. That always works, also for an old
   leave that breaks these rules.
@@ -91,12 +97,15 @@ holidays. These are announced each year, so the system cannot know them. Check t
 | `server/helpers/holidays.js` | Automatic holidays; creates the `holidays` table |
 | `server/helpers/leaveDates.js` | Reads the days a leave covers from its Inclusive Dates text (read-only) |
 | `server/routes/holidays.js` | The API below |
-| `server/routes/leaveGuard.js` | The rules above. Runs before the original handlers and only reads |
-| `server/index.js` | Two added lines that connect the new routes |
+| `server/routes/leaveGuard.js` | The rules above. Runs before the original handlers. Its only write is a history line for a closed-month confirmation |
+| `server/helpers/leaveDayRules.js` | The rules, shared by the guard and the cancel route |
+| `server/routes/leaveCancel.js` | Cancels a leave that has no leave days |
+| `server/index.js` | Three added lines that connect the new routes |
 | `client/src/components/settings/Holidays.jsx`, `holidays.css` | The screen |
 | `client/src/pages/Settings.jsx` | The new tab |
 | `client/src/components/modals/EncodeLeaveModal.jsx` | The messages and the day count without holidays |
-| `client/src/pages/Leaves.jsx` | One added line: tells the form which leave is being edited |
+| `client/src/pages/Leaves.jsx` | Approve shows the new messages; Edit can cancel a leave |
+| `client/src/components/dashboard/` | "Who's on leave" uses the holiday list |
 
 | API (login required) | Purpose |
 |---|---|
@@ -105,9 +114,10 @@ holidays. These are announced each year, so the system cannot know them. Check t
 | `PUT /api/holidays/automatic` | Turn an automatic one off or on: `{ date, active }` |
 | `DELETE /api/holidays/:id` | Remove an added one |
 | `GET /api/holidays/affected?date=` | Leaves to check, read-only |
+| `POST /api/leaves/:id/cancel/check`, `POST /api/leaves/:id/cancel` | Check and cancel a leave without leave days |
 | `POST /api/leaves/day-check` | What the server would say about some dates, for the form; read-only |
 
 **Database:** one new table, `holidays`, created automatically the first time it is needed. It keeps only added
 holidays and turned-off automatic ones. No existing table or column changes. The database backup includes it.
 
-**Rollback:** revert the form (`EncodeLeaveModal.jsx`, `Leaves.jsx`), and remove the two route lines in `server/index.js` and the tab in `Settings.jsx`. The table can stay.
+**Rollback:** revert the client files, and remove the three route lines in `server/index.js` and the tab in `Settings.jsx`. The table can stay.

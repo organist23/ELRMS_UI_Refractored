@@ -26,19 +26,32 @@ run(async ({ call, q }) => {
     ['JANUARY 5', ['2027-01-05']],
     ['JULY 1', ['2026-07-01'], { dateFrom: '2026-01-05', dateTo: '2026-07-01' }],
     ['14-16', null], ['FEB 30', null], ['x', null], ['', null], ['DEC 5 - 2026', null],
+    ['DEC 14-16 (3 DAYS)', ['2026-12-14', '2026-12-15', '2026-12-16']], ['DEC 14 (half day)', ['2026-12-14']], ['DCEMBER 14', ['2026-12-14']],
+    ['JUL 20, 2027', ['2027-07-20']], ['MON, DEC 14 AND 15', ['2026-12-14', '2026-12-15']], ['DEC 28, 31, JAN 4', ['2026-12-28', '2026-12-31', '2027-01-04']],
+    ['DEC 14-16 DAYS', null], ['DEC 14 MORNING', null], ['DEC 14.5', null], ['DEC 145', null], ['DEC 14 8:00', null],
   ]) check(`reads "${text}"`, same(read(text, o), want), read(text, o));
   check('unreadable text falls back to Date From / Date To', same(coveredDays({ inclusive_dates: 'x', date_from: '2026-12-21', date_to: '2026-12-22' }), ['2026-12-21', '2026-12-22']));
 
   // Same answer as the dashboard on every stored leave, and as the stored number of days
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-'));
-  fs.copyFileSync(path.join(root, 'client/src/utils/leaveDays.js'), path.join(tmp, 'leaveDays.mjs'));
-  fs.writeFileSync(path.join(tmp, 'cal.mjs'), fs.readFileSync(path.join(root, 'client/src/components/dashboard/leaveCalendar.js'), 'utf8').replace('../../utils/leaveDays', './leaveDays.mjs'));
+  const copy = (from, to) => fs.writeFileSync(path.join(tmp, to), fs.readFileSync(path.join(root, 'client/src', from), 'utf8').replace(/from '[./]*(?:utils\/)?(\w+)'/g, "from './$1.mjs'"));
+  for (const f of ['leaveDays', 'dateInput', 'leaveDateText']) copy(`utils/${f}.js`, `${f}.mjs`);
+  copy('components/dashboard/leaveCalendar.js', 'cal.mjs');
   const cal = await import(pathToFileURL(path.join(tmp, 'cal.mjs')).href);
+  const web = await import(pathToFileURL(path.join(tmp, 'leaveDateText.mjs')).href);
+  const texts = ['DEC 23-25', 'DEC 30 - JAN 2', 'JUL 20-22, 2027', 'DEC 14-16 (3 DAYS)', 'DCEMBER 14', '14-16', 'DEC 14 MORNING', 'JANUARY 30-2', 'DEC 29, JAN 4, 2027'];
+  check('the dashboard and the server read the same days', texts.every(t => same(coveredDays({ inclusive_dates: t, applied_at: new Date(2026, 11, 21) }), web.coveredDays({ inclusive_dates: t, applied_at: '2026-12-21T04:00:00.000Z' }))));
   const rows = await q("SELECT * FROM leave_applications WHERE status <> 'Rejected'");
   const diff = rows.filter(r => { const d = coveredDays(r); return !same(d ? splitLeaveDays(d, r.leave_type, new Map()).charged : [], cal.leaveDaysOf(r).days); });
   check(`same days as the dashboard on all ${rows.length} stored leaves`, rows.length > 0 && diff.length === 0, diff.map(r => [r.id, r.inclusive_dates]));
   const miscount = rows.filter(r => { const d = coveredDays(r); return d && splitLeaveDays(d, r.leave_type, new Map()).charged.length !== Number(r.num_days); });
   check('before holidays, the count equals the stored num_days on every readable leave', miscount.length === 0, miscount.map(r => r.id));
+  const app = (inclusive_dates, leave_type = 'Vacation Leave') => ({ employee_id: 1, status: 'Approved', leave_type, inclusive_dates, applied_at: '2026-12-21T04:00:00.000Z' });
+  const hol = new Set(['2026-12-25']);
+  const day = (a, d, h) => cal.summarizePeriod(cal.buildLeaveIndex([a], new Map(), h), 'day', d).people[0];
+  check('dashboard: DEC 23-25 is not on leave on Christmas, Maternity Leave is', !day(app('DEC 23-25'), new Date(2026, 11, 25), hol) && !!day(app('DEC 23-25', 'Maternity Leave'), new Date(2026, 11, 25), hol));
+  check('dashboard: a leave ending Dec 24 is back on Dec 26, not on Christmas', day(app('DEC 23-24'), new Date(2026, 11, 24), hol).backISO === '2026-12-26' && day(app('DEC 23-24'), new Date(2026, 11, 24), new Set()).backISO === '2026-12-25');
+  check('dashboard: the leave goes on after the holiday (DEC 23-26 is back on Dec 28)', day(app('DEC 23-26'), new Date(2026, 11, 24), hol).backISO === '2026-12-28');
   fs.rmSync(tmp, { recursive: true });
 
   // ---------- detection ----------

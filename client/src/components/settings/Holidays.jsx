@@ -21,7 +21,7 @@ const Holidays = () => {
   const [loadError, setLoadError] = useState('');
   const [form, setForm] = useState({ date: '', name: '' });
   const [busy, setBusy] = useState(false);
-  const [affected, setAffected] = useState(null); // { date, name, leaves }
+  const [affected, setAffected] = useState(null); // { date, name, leaves, unreadable }
   const latest = useRef(0); // only the last request may fill the list (fast year changes)
 
   const load = async (y = year) => {
@@ -43,7 +43,7 @@ const Holidays = () => {
   const checkLeaves = async (date, name, quiet = false) => {
     try {
       const { data } = await api.get('/holidays/affected', { params: { date } });
-      setAffected({ date, name, leaves: data.leaves });
+      setAffected({ date, name, leaves: data.leaves, unreadable: data.unreadable || [] });
     } catch (err) {
       setAffected(null);
       if (!quiet) showToast(err.response?.data?.error || 'Could not check the leaves.', 'error');
@@ -118,7 +118,7 @@ const Holidays = () => {
             <button type="button" className="icon-btn" aria-label="Close" onClick={() => setAffected(null)}><X size={16} /></button>
           </div>
           {affected.leaves.length === 0 ? (
-            <p className="hol-hint">No saved leave needs a correction for this date.</p>
+            <p className="hol-hint">{affected.unreadable.length ? 'No other saved leave needs a correction for this date.' : 'No saved leave needs a correction for this date.'}</p>
           ) : (
             <>
               <p className="hol-hint">Nothing was changed. Open the Approval Queue and use Edit to correct a leave; a leave in a closed month needs a Manual Balance Adjustment.</p>
@@ -129,7 +129,22 @@ const Holidays = () => {
                       <strong>{l.full_name}</strong>
                       <span>{l.leave_type} · {l.inclusive_dates} · {l.status}{l.is_closed ? ' · Closed month' : ''}</span>
                     </div>
-                    <span className="hol-count">Saved as {plural(l.num_days)}, should be {plural(l.correct_days)}</span>
+                    <span className="hol-count">Saved as {plural(l.num_days)}, should be {plural(l.correct_days)}{l.correct_days === 0 && !l.is_closed ? '. Use Edit > Cancel This Leave' : ''}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {affected.unreadable.length > 0 && (
+            <>
+              <p className="hol-hint hol-unread">Could not be checked, because the dates cannot be read (for example, no month). Please look at them yourself:</p>
+              <ul className="hol-list">
+                {affected.unreadable.map(l => (
+                  <li key={l.id}>
+                    <div className="hol-main">
+                      <strong>{l.full_name}</strong>
+                      <span>{l.leave_type} · {l.inclusive_dates || 'no dates'} · {l.status}</span>
+                    </div>
                   </li>
                 ))}
               </ul>

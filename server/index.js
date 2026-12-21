@@ -46,6 +46,7 @@ app.use(require('./routes/tardy'));
 app.use(require('./routes/monetization'));
 app.use(require('./routes/corrections'));
 app.use(require('./routes/holidays'));
+app.use(require('./routes/leaveCancel'));
 app.use(require('./routes/system'));
 
 // Start accepting requests only after the schema migrations have run (they are quick and idempotent).

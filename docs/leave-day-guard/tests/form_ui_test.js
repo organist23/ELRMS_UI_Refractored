@@ -27,13 +27,13 @@ run(async ({ q, token }) => {
   const closed = () => b.until(`!document.querySelector('${M}')`);
   const picture = async (name) => { await b.js(`document.querySelector('${M} p.text-small').textContent = 'For: Sample Employee'; document.querySelectorAll('.toast-item').forEach(t => { t.style.visibility = 'hidden'; }); true`); await b.shot(path.join(scratch, name)); };
   const openEncode = async () => {
-    await b.go('#/dashboard'); await b.go('#/employees');
+    await b.go('#/'); await b.go('#/employees');
     await b.setVal('input[placeholder^="Search by ID"]', String(E)); await sleep(1500);
     await b.js(`[...document.querySelectorAll('tbody tr')].find(r => r.textContent.includes(${JSON.stringify(emp.full_name)})).click(); true`); await sleep(700);
     await b.click('.premium-card button', 'Encode Leave Application'); await sleep(600);
   };
   const openEdit = async (employeeId, text) => {
-    await b.go('#/dashboard'); await b.go('#/leaves');
+    await b.go('#/'); await b.go('#/leaves');
     await b.setVal('input[placeholder^="Search by Employee"]', String(employeeId)); await sleep(1800);
     await b.js(`(() => { const r = [...document.querySelectorAll('tr')].find(x => x.textContent.includes(${JSON.stringify(text)}) && x.querySelector('button[title^="Edit"]')); if (!r) throw new Error('row not found: ' + ${JSON.stringify(text)}); r.querySelector('button[title^="Edit"]').click(); return true; })()`);
     await b.until(`!!document.querySelector('${M} form')`);

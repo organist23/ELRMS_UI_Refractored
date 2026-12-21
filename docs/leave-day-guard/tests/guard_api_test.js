@@ -137,7 +137,7 @@ run(async ({ call, q, token }) => {
   check('approved: valid new dates are saved and approved again, 3 days become 2', msg === '' && a.status === 'Approved' && near(a.with_pay, 2) && near((await bal()).vacation_leave - b.vacation_leave, 1), { msg, a });
 
   // Old leaves from before this feature: a duplicate, and one charged for a holiday (stored directly)
-  const old = async (text, days) => (await q("INSERT INTO leave_applications (employee_id, leave_type, num_days, inclusive_dates, reason, status) VALUES (?, 'Vacation Leave', ?, ?, 'old', 'Pending Approval')", [E, days, text])).insertId;
+  const old = async (text, days) => (await q("INSERT INTO leave_applications (employee_id, leave_type, num_days, inclusive_dates, reason, status, with_pay) VALUES (?, 'Vacation Leave', ?, ?, 'old', 'Pending Approval', ?)", [E, days, text, days])).insertId; // with_pay: approved before
   const dup = await old('JAN 18', 1);
   await call('POST', '/leaves/approve', { application_id: dup });
   msg = await editApproved(dup, { inclusive_dates: 'JAN 18', num_days: 1, reason: 'fixed reason' });

@@ -15,6 +15,7 @@
 .hol-main strong { display: block; color: var(--text-main); font-weight: 600; }
 .hol-main span, .hol-count { font-size: 0.75rem; color: var(--text-muted); }
 .hol-count { flex-shrink: 0; font-weight: 600; color: #92400e; }
+.hol-unread { font-weight: 600; color: #92400e; }
 .hol-off strong { color: var(--text-muted); text-decoration: line-through; }
 
 .hol-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 76px; padding: 6px 8px; background: none; border: none; border-radius: var(--radius-sm); font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--accent); cursor: pointer; white-space: nowrap; }

@@ -26,8 +26,11 @@ router.get('/api/holidays', async (req, res) => {
     }
 });
 
-// Leaves on that date whose saved number of days does not match the holiday list: charged for the holiday,
-// or (after a holiday was removed) one day short. Pending and approved only. Read-only.
+// Leaves to look at for one date. Pending and approved only. Read-only.
+// - The date is a holiday: leaves on it that are saved with more days than they should have.
+// - The date is not (or no longer) a holiday: leaves on it that are saved with fewer whole days. A half day
+//   (such as 0.5) is not a missing day.
+// `unreadable`: leaves whose dates cannot be read, so they could not be checked.
 router.get('/api/holidays/affected', async (req, res) => {
     try {
         const date = String(req.query.date || '');
@@ -40,19 +43,22 @@ router.get('/api/holidays/affected', async (req, res) => {
             WHERE l.status IN ('Pending Approval', 'Approved')
             ORDER BY e.full_name, l.id
         `);
-        const hits = rows
-            .filter(r => !CALENDAR_DAY_LEAVES.includes(r.leave_type))
-            .map(r => ({ r, days: coveredDays(r) }))
-            .filter(({ days }) => days && days.includes(date));
-        const holidays = await holidayMap(hits.flatMap(({ days }) => days));
+        const all = rows.filter(r => !CALENDAR_DAY_LEAVES.includes(r.leave_type)).map(r => ({ r, days: coveredDays(r) }));
+        const hits = all.filter(({ days }) => days && days.includes(date));
+        const holidays = await holidayMap([date, ...hits.flatMap(({ days }) => days)]);
+        const isHoliday = holidays.has(date);
+        const isSunday = new Date(`${date}T00:00:00Z`).getUTCDay() === 0; // never a leave day, holiday or not
         const leaves = hits
             .map(({ r, days }) => ({
                 id: r.id, employee_id: r.employee_id, full_name: r.full_name, leave_type: r.leave_type,
                 inclusive_dates: r.inclusive_dates, status: r.status, is_closed: Number(r.is_closed) === 1,
                 num_days: Number(r.num_days), correct_days: splitLeaveDays(days, r.leave_type, holidays).charged.length,
             }))
-            .filter(l => l.num_days !== l.correct_days);
-        res.json({ date, leaves });
+            .filter(l => !isSunday && (isHoliday ? l.num_days > l.correct_days : Number.isInteger(l.num_days) && l.num_days < l.correct_days));
+        const unreadable = all.filter(({ days }) => !days).map(({ r }) => ({
+            id: r.id, full_name: r.full_name, leave_type: r.leave_type, inclusive_dates: r.inclusive_dates, status: r.status,
+        }));
+        res.json({ date, leaves, unreadable });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
