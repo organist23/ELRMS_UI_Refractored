@@ -6,10 +6,11 @@
 //
 // Day rules follow the app's existing leave-day count (utils/leaveDays.js): Sundays are not
 // leave days, except for calendar-day leaves (Maternity). Working days for the return date: Mon-Sat.
+// `holidays` is a Set of 'YYYY-MM-DD' (Settings > Holidays): not leave days (except Maternity), not return days.
 
 import { CALENDAR_DAY_LEAVES } from '../../utils/leaveDays';
+import { daysToShow } from '../../utils/leaveDateText';
 
-const MON3 = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 export const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -19,78 +20,17 @@ const pad = (n) => String(n).padStart(2, '0');
 export const toISO = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const fromISO = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 export const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-const daysInMonth = (y, m) => new Date(y, m + 1, 0).getDate();
 const isSunday = (d) => d.getDay() === 0;
-
-// Year of a leave month, from the filing date: leaves are filed close to when they are taken
-// (in the data: always the same month or one month apart), so a 6+ month gap means a year wrap
-// (e.g. filed in December for a January leave, or in January for a December leave).
-const yearFor = (monthIdx, applied) => {
-  const ay = applied.getFullYear();
-  const am = applied.getMonth();
-  if (monthIdx - am >= 6) return ay - 1;
-  if (am - monthIdx >= 6) return ay + 1;
-  return ay;
-};
-
-// Parse the inclusive-dates text into Date objects. Returns null when it cannot be read.
-export function parseInclusiveDays(text, appliedAt) {
-  const applied = appliedAt ? new Date(appliedAt) : null;
-  if (!text || !applied || Number.isNaN(applied.getTime())) return null;
-  const re = /(\d{4})|([A-Za-z]+)\.?|(\d{1,2})\s*-\s*(\d{1,2})|(\d{1,2})/g;
-  let month = null;
-  let year = null;
-  let explicitYear = null;
-  const out = [];
-  let m;
-  while ((m = re.exec(String(text))) !== null) {
-    if (m[1]) { explicitYear = Number(m[1]); if (month !== null) year = explicitYear; continue; }
-    if (m[2]) {
-      const idx = MON3.indexOf(m[2].slice(0, 3).toUpperCase()); // tolerant of typos like SEPETEMBER
-      if (idx === -1) continue; // words like "AND" are ignored
-      month = idx;
-      year = explicitYear ?? yearFor(idx, applied);
-      continue;
-    }
-    if (month === null) return null; // a day number before any month name
-    const addRange = (from, to) => {
-      for (let d = from; d <= to; d++) {
-        if (d < 1 || d > daysInMonth(year, month)) return false;
-        out.push(new Date(year, month, d));
-      }
-      return true;
-    };
-    if (m[3]) {
-      const a = Number(m[3]);
-      const b = Number(m[4]);
-      if (b >= a) {
-        if (!addRange(a, b)) return null;
-      } else {
-        // range that runs into the next month, e.g. "JANUARY 30-2"
-        if (!addRange(a, daysInMonth(year, month))) return null;
-        month = (month + 1) % 12;
-        if (month === 0) year += 1;
-        if (!addRange(1, b)) return null;
-      }
-    } else if (m[5]) {
-      if (!addRange(Number(m[5]), Number(m[5]))) return null;
-    }
-  }
-  return out.length ? out : null;
-}
+const isDayOff = (d, holidays) => isSunday(d) || holidays.has(toISO(d));
 
 // All leave days of one application, as sorted unique ISO strings. ok=false when unreadable.
-export function leaveDaysOf(app) {
+export function leaveDaysOf(app, holidays = new Set()) {
   const calendarDays = CALENDAR_DAY_LEAVES.includes(app.leave_type);
-  let days = parseInclusiveDays(app.inclusive_dates, app.applied_at);
-  if (!days && app.date_from && app.date_to) {
-    days = [];
-    const end = new Date(app.date_to);
-    for (let d = new Date(app.date_from); d <= end; d = addDays(d, 1)) days.push(new Date(d));
-  }
+  const days = daysToShow(app);
   if (!days) return { ok: false, days: [] };
-  const iso = [...new Set(days.filter(d => calendarDays || !isSunday(d)).map(toISO))].sort();
-  return { ok: iso.length > 0, days: iso };
+  const all = days.filter(d => calendarDays || !isSunday(fromISO(d)));
+  const iso = calendarDays ? all : all.filter(d => !holidays.has(d));
+  return { ok: all.length > 0, days: iso }; // readable, even when every day is a holiday
 }
 
 // ---------- periods (Day / Week / Month) ----------
@@ -149,13 +89,13 @@ export function compactDays(isoDays) {
 
 // ---------- index + per-period summary ----------
 // apps: rows from GET /api/leaves/history (approved ones are used). employeesById: id -> employee row.
-export function buildLeaveIndex(apps, employeesById) {
+export function buildLeaveIndex(apps, employeesById, holidays = new Set()) {
   const byEmployee = new Map(); // id -> { employee, days: Map(iso -> Set(leave_type)) }
   let used = 0;
   let unreadable = 0;
   for (const app of apps) {
     if (app.status !== 'Approved') continue;
-    const { ok, days } = leaveDaysOf(app);
+    const { ok, days } = leaveDaysOf(app, holidays);
     if (!ok) { unreadable++; continue; }
     used++;
     let rec = byEmployee.get(app.employee_id);
@@ -169,21 +109,21 @@ export function buildLeaveIndex(apps, employeesById) {
       rec.days.get(d).add(app.leave_type);
     }
   }
-  return { byEmployee, used, unreadable };
+  return { byEmployee, used, unreadable, holidays };
 }
 
-// Last day of the continuous leave that contains `iso` (follows the leave across Sundays and
+// Last day of the continuous leave that contains `iso` (follows the leave across Sundays, holidays and
 // into the next period), and the expected return day: the next Mon-Sat working day after it.
-function leaveBlockEnd(iso, dayMap) {
+function leaveBlockEnd(iso, dayMap, holidays) {
   let end = fromISO(iso);
   for (;;) {
     let n = addDays(end, 1);
-    while (isSunday(n) && !dayMap.has(toISO(n))) n = addDays(n, 1);
+    while (isDayOff(n, holidays) && !dayMap.has(toISO(n))) n = addDays(n, 1);
     if (dayMap.has(toISO(n))) end = n; else break;
   }
   return end;
 }
-const nextWorkingDay = (d) => { let n = addDays(d, 1); while (isSunday(n)) n = addDays(n, 1); return n; };
+const nextWorkingDay = (d, holidays) => { let n = addDays(d, 1); while (isDayOff(n, holidays)) n = addDays(n, 1); return n; };
 
 export function summarizePeriod(index, mode, anchor) {
   const { start, end } = periodRange(mode, anchor);
@@ -195,8 +135,8 @@ export function summarizePeriod(index, mode, anchor) {
     if (!inPeriod.length) continue;
     const types = new Set();
     inPeriod.forEach(d => days.get(d).forEach(t => types.add(t)));
-    const until = leaveBlockEnd(inPeriod[inPeriod.length - 1], days);
-    const back = nextWorkingDay(until);
+    const until = leaveBlockEnd(inPeriod[inPeriod.length - 1], days, index.holidays);
+    const back = nextWorkingDay(until, index.holidays);
     people.push({
       employee,
       days: inPeriod,

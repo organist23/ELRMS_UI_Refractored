@@ -29,17 +29,29 @@ const OFFICE_PAGE_SIZE = 8; // office bars per chart page
 const CACHE_MS = 5 * 60 * 1000; // reuse loaded data for 5 minutes (returning to the Dashboard is instant)
 
 // In-memory cache for this browser session only (nothing is stored on disk or on the server).
-let cache = null; // { at, apps, employees }
+let cache = null; // { at, apps, employees, holidays }
 let inflight = null; // one shared request at a time (no duplicate downloads)
+
+// Active holidays of last year, this year and next year. The section still works without them.
+const fetchHolidays = async () => {
+  const year = new Date().getFullYear();
+  try {
+    const lists = await Promise.all([year - 1, year, year + 1].map(y => api.get('/holidays', { params: { year: y } })));
+    return lists.flatMap(r => r.data.holidays).filter(h => h.active).map(h => h.date);
+  } catch {
+    return null;
+  }
+};
 
 const fetchLeaveData = () => {
   if (!inflight) {
     inflight = (async () => {
-      const [hist, emps] = await Promise.all([
+      const [hist, emps, holidays] = await Promise.all([
         api.get('/leaves/history', { params: { page: 1, limit: 100000 } }),
         api.get('/employees', { params: { page: 1, limit: 100000, include_inactive: true } }),
+        fetchHolidays(),
       ]);
-      cache = { at: Date.now(), apps: hist.data.data || [], employees: emps.data.data || [] };
+      cache = { at: Date.now(), apps: hist.data.data || [], employees: emps.data.data || [], holidays };
       return cache;
     })().finally(() => { inflight = null; });
   }
@@ -51,7 +63,7 @@ const LeaveInsights = () => {
   const fresh = cache && Date.now() - cache.at < CACHE_MS ? cache : null;
   const [state, setState] = useState(() => (fresh
     ? { loading: false, refreshing: false, error: null, ...fresh }
-    : { loading: true, refreshing: false, error: null, apps: [], employees: [], at: null }));
+    : { loading: true, refreshing: false, error: null, apps: [], employees: [], holidays: null, at: null }));
   const [mode, setMode] = useState('day');
   const [anchor, setAnchor] = useState(() => new Date());
   const [listOpen, setListOpen] = useState(false);
@@ -82,8 +94,8 @@ const LeaveInsights = () => {
 
   const index = useMemo(() => {
     const byId = new Map(state.employees.map(e => [e.id, e]));
-    return buildLeaveIndex(state.apps, byId);
-  }, [state.apps, state.employees]);
+    return buildLeaveIndex(state.apps, byId, new Set(state.holidays || []));
+  }, [state.apps, state.employees, state.holidays]);
 
   const summary = useMemo(() => summarizePeriod(index, mode, anchor), [index, mode, anchor]);
   const isCurrent = toISO(periodRange(mode, new Date()).start) === toISO(summary.start);
@@ -251,7 +263,7 @@ const LeaveInsights = () => {
             <Info size={12} aria-hidden="true" />
             <span>
               Based on {index.used} approved leave {index.used === 1 ? 'record' : 'records'}
-              {index.unreadable > 0 ? `; ${index.unreadable} could not be read and are not shown` : ''}. Holidays are not known to the system, so a return date may fall on a holiday.
+              {index.unreadable > 0 ? `; ${index.unreadable} could not be read and are not shown` : ''}. {state.holidays ? 'Holidays in Settings are not leave days or return days.' : 'The holidays could not be loaded, so a return date may fall on a holiday.'}
               {state.at ? ` Updated ${new Date(state.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.` : ''}
             </span>
             <button type="button" className="li-refresh" onClick={() => load()} disabled={state.refreshing}>

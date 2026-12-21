@@ -116,7 +116,7 @@ const fingerprint = async (c) => {
     await cmd('Page.reload'); await sleep(3000);
     await go('#/settings', 3000);
     const tabs = await js(`[...document.querySelectorAll('.settings-tab-btn')].map(b => b.textContent.trim())`);
-    check('Settings tabs: General, Database, About', JSON.stringify(tabs) === '["General","Database","About"]', tabs);
+    check('Settings tabs: General, Database, Holidays, About', JSON.stringify(tabs) === '["General","Database","Holidays","About"]', tabs); // Holidays: docs/leave-day-guard
     check('opens on Database as before', await js(`!!document.querySelector('.settings-section h2') && document.querySelector('.settings-section h2').textContent.trim() === 'Database Management'`));
     await js(`(() => { [...document.querySelectorAll('.settings-tab-btn')].find(b => b.textContent.trim() === 'About').click(); return true; })()`); await sleep(1200);
     await shot('about_tab');

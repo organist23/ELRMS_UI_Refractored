@@ -1,10 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import api from '../../utils/api';
 import { X, Calendar } from 'lucide-react';
 import { useNotification } from '../../context/NotificationContext';
 import { countLeaveDays, CALENDAR_DAY_LEAVES } from '../../utils/leaveDays';
 
-// Edit mode (Approval Queue "Edit"): pass edit = { initial, onSave }. The form opens filled with
+const holidayDay = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+};
+
+// Edit mode (Approval Queue "Edit"): pass edit = { id, initial, onSave, onCancel }. The form opens filled with
 // initial, and Save calls onSave(details) instead of filing a new leave (see utils/corrections.js).
 const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
   const { showToast } = useNotification();
@@ -19,6 +24,7 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
     ...(edit?.initial || {})
   });
   const [saving, setSaving] = useState(false);
+  const sending = useRef(false); // set at once, before the button is redrawn: a double click is sent only once
   const [correctionNote, setCorrectionNote] = useState('');
 
   // Closed month: once this month's credits are generated, a leave filed now could never be
@@ -31,6 +37,59 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
       .catch(() => setFilingStatus(null)); // unknown: the server still checks on submit
   }, []);
   const filingLocked = filingStatus?.closed === true;
+
+  // Holidays and duplicate leaves: ask the server about these dates before saving. Read-only; the same
+  // rules are checked again on save (server/routes/leaveGuard.js).
+  const { leave_type, inclusive_dates, date_from, date_to } = leaveData;
+  const [typed, setTyped] = useState(false); // inclusive dates typed by hand (not written by the date pickers)
+  const dates = JSON.stringify([leave_type, inclusive_dates, date_from, date_to]);
+  const datesKey = JSON.stringify([dates, typed]);
+  const savedDates = useRef(dates).current; // Edit: the leave type and dates as saved
+  const sameDates = !!edit && ['inclusive_dates', 'date_from', 'date_to'].every(f => leaveData[f] === (edit.initial[f] ?? ''));
+  const hasDates = !!(inclusive_dates.trim() || (date_from && date_to));
+  const [dayCheck, setDayCheck] = useState(null); // { key, failed } + the answer of /leaves/day-check
+  const [round, setRound] = useState(0); // asks again after a refused save
+  const [confirmedKey, setConfirmedKey] = useState(null); // dates confirmed over a leave from a closed month
+  const askDayCheck = async () => {
+    try {
+      const res = await api.post('/leaves/day-check', { employee_id: employee.id, application_id: edit?.id, leave_type, inclusive_dates, date_from, date_to, typed });
+      return { ...res.data, key: datesKey };
+    } catch {
+      return { key: datesKey, failed: true }; // unknown: asked again on Submit, and the server checks on save
+    }
+  };
+  useEffect(() => {
+    if (!hasDates) return;
+    let current = true;
+    const timer = setTimeout(async () => {
+      const answer = await askDayCheck();
+      if (current) setDayCheck(answer);
+    }, 300);
+    return () => { current = false; clearTimeout(timer); };
+  }, [datesKey, round]);
+  // never the answer for earlier dates
+  const checked = hasDates && dayCheck?.key === datesKey && !dayCheck.failed ? dayCheck : null;
+  const holidaysLeftOut = checked?.holidays || [];
+  const daysToSave = (answer) => {
+    if (!answer || answer.failed || answer.correct_days === null) return leaveData.num_days;
+    if (edit) {
+      // An edit is counted again. While the dates are the same, a half day (such as 0.5) stays, and so do typed
+      // Sundays that were counted when it was filed (unless there is a holiday, as in Encode).
+      const saved = Number(edit.initial.num_days);
+      const sameCounting = CALENDAR_DAY_LEAVES.includes(leave_type) === CALENDAR_DAY_LEAVES.includes(edit.initial.leave_type);
+      const sundaysCounted = sameDates && sameCounting && answer.holidays.length === 0 && saved > answer.correct_days;
+      const count = sundaysCounted ? answer.covered_days : answer.correct_days;
+      return sameDates && !Number.isInteger(saved) ? Math.min(saved, count) : count;
+    }
+    if (answer.holidays.length > 0) return answer.correct_days;
+    return typed ? answer.covered_days : leaveData.num_days; // typed dates are counted as typed, as before
+  };
+  const numDays = daysToSave(checked);
+  const mayConfirm = !!checked?.can_confirm;
+  const isConfirmed = (answer) => !!answer?.can_confirm && confirmedKey === datesKey;
+  const confirmed = isConfirmed(checked);
+  // Edit: the saved dates have no leave day at all, so the leave can only be cancelled
+  const canCancel = !!edit?.onCancel && !!checked && checked.correct_days === 0 && Number(numDays) === 0 && dates === savedDates;
 
   const earnedLeaves = ['Vacation Leave', 'Sick Leave'];
   const privilegeLeaves = ['Special Leave', 'Force Leave', 'Wellness Leave', 'Solo Parent Leave', 'Maternity Leave', 'Paternity Leave', 'Special Benefits for Women']
@@ -67,9 +126,10 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
 
   const handleDateChange = (field, value) => {
     const newData = { ...leaveData, [field]: value };
+    const pickedRange = (field === 'date_from' || field === 'date_to') && !!newData.date_from && !!newData.date_to;
     
     // 1. If date range changes, suggest inclusive dates
-    if ((field === 'date_from' || field === 'date_to') && newData.date_from && newData.date_to) {
+    if (pickedRange) {
       const start = new Date(newData.date_from);
       const end = new Date(newData.date_to);
 
@@ -89,6 +149,8 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
         newData.inclusive_dates = `${start.toLocaleDateString('en-US', options).toUpperCase()} - ${end.toLocaleDateString('en-US', options).toUpperCase()}`;
       }
     }
+
+    setTyped(field === 'inclusive_dates' || (typed && !pickedRange)); // a picked range leaves Sundays out
 
     // 2. If Inclusive Dates string is manually edited, re-calculate num_days
     if (field === 'inclusive_dates') {
@@ -112,19 +174,33 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
   // Wellness Leave first-application policy check
   // First application = balance is still at full default (5 days)
   const isFirstWellness = leaveData.leave_type === 'Wellness Leave' && Number(employee.wellness_leave) === 5;
-  const wellnessWarning = isFirstWellness && (leaveData.num_days > 3 || leaveData.num_days < 1);
+  const wellnessWarning = isFirstWellness && (numDays > 3 || numDays < 1);
   const isInvalidRange = leaveData.date_from && leaveData.date_to && new Date(leaveData.date_to) < new Date(leaveData.date_from);
   // A range made only of Sundays gives 0 leave days
-  const isSundayOnly = !isInvalidRange && Number(leaveData.num_days) < 1;
-  const blockSubmit = filingLocked || wellnessWarning || isInvalidRange || isSundayOnly || saving;
+  const isSundayOnly = !isInvalidRange && Number(numDays) <= 0 && holidaysLeftOut.length === 0;
+  const blockSubmit = filingLocked || wellnessWarning || isInvalidRange || isSundayOnly || saving || (!!checked?.problem && !confirmed);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (blockSubmit) return; // Guard
+    if (blockSubmit || sending.current) return; // Guard
+    sending.current = true;
+    setSaving(true);
+    // Submitted before the day check has answered: finish it first
+    let answer = checked;
+    if (hasDates && !answer) { // also when an earlier check could not be answered
+      answer = await askDayCheck();
+      setDayCheck(answer);
+    }
+    const num_days = daysToSave(answer);
+    const confirmClosed = isConfirmed(answer) ? { confirm_closed: true } : {};
+    if ((answer?.problem && !isConfirmed(answer)) || Number(num_days) <= 0 || (isFirstWellness && num_days > 3)) { // the form now shows why
+      sending.current = false;
+      setSaving(false);
+      return;
+    }
     if (edit) {
-      const { employee_id, ...details } = leaveData;
+      const { employee_id, ...details } = { ...leaveData, num_days, ...confirmClosed };
       try {
-        setSaving(true);
         await edit.onSave({ ...details, correction_note: correctionNote });
         showToast('Leave application updated', 'success');
         onSuccess();
@@ -132,18 +208,43 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
       } catch (err) {
         showToast(err.response?.data?.error || err.message || 'Failed to update the leave application', 'error');
         onSuccess(); // refresh: a failed edit may have put the original back
+        setRound(n => n + 1); // the holidays or the other leaves may have changed
       } finally {
+        sending.current = false;
         setSaving(false);
       }
       return;
     }
     try {
-      await api.post('/leaves/apply', leaveData);
+      await api.post('/leaves/apply', { ...leaveData, num_days, ...confirmClosed });
       showToast('Leave application submitted for approval', 'success');
       onSuccess();
       onClose();
     } catch (err) {
       showToast(err.response?.data?.error || 'Failed to submit leave application', 'error');
+      setRound(n => n + 1); // the holidays or the other leaves may have changed
+    } finally {
+      sending.current = false;
+      setSaving(false);
+    }
+  };
+
+  const handleCancelLeave = async () => {
+    if (sending.current) return;
+    sending.current = true;
+    setSaving(true);
+    try {
+      await edit.onCancel();
+      showToast('Leave cancelled. No leave day is used.', 'success');
+      onSuccess();
+      onClose();
+    } catch (err) {
+      showToast(err.message || 'Failed to cancel the leave', 'error');
+      onSuccess(); // refresh the list
+      setRound(n => n + 1);
+    } finally {
+      sending.current = false;
+      setSaving(false);
     }
   };
 
@@ -248,6 +349,27 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
               value={leaveData.inclusive_dates} 
               onChange={e => handleDateChange('inclusive_dates', e.target.value)} 
             />
+            {checked?.problem && !isInvalidRange && (
+              <p role="alert" style={{ color: '#dc2626', fontSize: '0.75rem', marginTop: '6px', fontWeight: 600, lineHeight: 1.4 }}>
+                ⚠ {checked.problem}
+              </p>
+            )}
+            {mayConfirm && !isInvalidRange && (
+              <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', marginTop: '8px', fontSize: '0.75rem', fontWeight: 600, lineHeight: 1.4, cursor: 'pointer' }}>
+                <input type="checkbox" checked={confirmed} onChange={e => setConfirmedKey(e.target.checked ? datesKey : null)} />
+                The days of that closed-month leave were already given back. Continue with this leave.
+              </label>
+            )}
+            {checked?.unreadable?.length > 0 && (
+              <p style={{ color: '#b45309', fontSize: '0.75rem', marginTop: '6px', fontWeight: 600, lineHeight: 1.4 }}>
+                Not compared, because the dates could not be read: {checked.unreadable.map(l => `${l.leave_type} "${l.inclusive_dates || 'no dates'}"`).join(', ')}
+              </p>
+            )}
+            {canCancel && (
+              <button type="button" className="btn-secondary" style={{ marginTop: '10px' }} disabled={saving} onClick={handleCancelLeave}>
+                Cancel This Leave (0 days)
+              </button>
+            )}
           </div>
 
           <div className="form-group">
@@ -256,7 +378,7 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
               type="text" 
               className="input-field" 
               readOnly
-              value={leaveData.num_days} 
+              value={numDays} 
               style={{ 
                 borderColor: wellnessWarning ? '#dc2626' : '',
                 backgroundColor: '#f8fafc',
@@ -265,6 +387,16 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
                 color: 'var(--primary)'
               }}
             />
+            {holidaysLeftOut.length > 0 && !isInvalidRange && (
+              <p style={{ color: 'var(--accent)', fontSize: '0.75rem', marginTop: '6px', fontWeight: 600, lineHeight: 1.4 }}>
+                Not counted (holiday): {holidaysLeftOut.map(h => `${holidayDay(h.date)} (${h.name})`).join(', ')}
+              </p>
+            )}
+            {edit && checked && !checked.problem && Number(numDays) !== Number(edit.initial.num_days) && (
+              <p style={{ color: '#b45309', fontSize: '0.75rem', marginTop: '6px', fontWeight: 600, lineHeight: 1.4 }}>
+                This leave is saved as {Number(edit.initial.num_days)} day(s). Saving changes it to {Number(numDays)} day(s).
+              </p>
+            )}
             {wellnessWarning && (
               <p style={{ color: '#dc2626', fontSize: '0.75rem', marginTop: '6px', fontWeight: 600, lineHeight: 1.4 }}>
                 ⚠ Wellness Leave Policy: The first application is limited to a maximum of 3 days (minimum of 1 day).

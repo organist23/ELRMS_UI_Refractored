@@ -5,6 +5,7 @@ import { fetchCorrectionHistory } from '../../utils/corrections';
 // Correction history of one record (read-only): every saved edit with the old and new values,
 // who saved it, when, and the optional reason. Rows come from correction_log, which is only added to.
 const LABELS = {
+  status: 'Status', // changes only when a leave without leave days is cancelled
   leave_type: 'Leave type',
   date_from: 'Date from',
   date_to: 'Date to',

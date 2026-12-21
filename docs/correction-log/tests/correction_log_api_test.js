@@ -73,7 +73,9 @@ const fingerprint = async (c) => {
     console.log('state: rollover for prev year done =', rollover.n > 0, ' latest closed month =', acc && `${acc.month}/${acc.year}`);
 
     const [emp] = await q(`SELECT e.id, e.full_name, b.* FROM employees e JOIN leave_balances b ON b.employee_id = e.id
-      WHERE e.is_active = 1 AND b.vacation_leave >= 6 AND b.sick_leave >= 4 AND b.force_leave >= 2 ORDER BY e.id LIMIT 1`);
+      WHERE e.is_active = 1 AND b.vacation_leave >= 6 AND b.sick_leave >= 4 AND b.force_leave >= 2
+        AND NOT EXISTS (SELECT 1 FROM leave_applications l WHERE l.employee_id = e.id AND l.status <> 'Rejected' AND (l.inclusive_dates LIKE '%DEC%' OR l.date_to >= '2026-12-01')) -- free in December: duplicates are refused (docs/leave-day-guard)
+      ORDER BY e.id LIMIT 1`);
     if (!emp) throw new Error('no suitable employee');
     const E = emp.id;
     const start = await bal(E);
@@ -114,7 +116,7 @@ const fingerprint = async (c) => {
     check('validation: 0 days -> 400', r.status === 400, r.data);
     r = await call('PUT', `/leaves/${appId}/details`, { leave_type: 'Nope Leave', num_days: 1, reason: 'x', inclusive_dates: 'x' });
     check('validation: unknown leave type -> 400', r.status === 400, r.data);
-    r = await call('PUT', `/leaves/${appId}/details`, { leave_type: 'Force Leave', num_days: Number(start.force_leave) + 1, reason: 'x', inclusive_dates: 'x' });
+    r = await call('PUT', `/leaves/${appId}/details`, { leave_type: 'Force Leave', num_days: Number(start.force_leave) + 1, reason: 'x', inclusive_dates: 'DEC 28' });
     check('validation: privilege over balance -> 400', r.status === 400 && /Not enough credits/.test(r.data.error), r.data);
     r = await call('PUT', `/leaves/${appId}/details`, { leave_type: 'Sick Leave', date_from: '2026-12-20T16:00:00.000Z', date_to: null, num_days: 1, reason: 'x', inclusive_dates: 'x' });
     check('validation: ISO timestamp date -> 400 (not 500)', r.status === 400 && /YYYY-MM-DD/.test(r.data.error), r.data);
@@ -260,7 +262,7 @@ const fingerprint = async (c) => {
     r = await call('POST', `/corrections/monetization/${mId}/not-applied`, { reason: 'Not enough VL' });
     check('not-applied after the NEW values were recorded -> 409, no history row', r.status === 409 && (await logs('MONETIZATION', mId)).length === 1, r.data);
     const longId = await apply({ leave_type: 'Vacation Leave', date_from: '2026-12-29', date_to: '2026-12-29', num_days: 1, reason: 'long', inclusive_dates: 'Dec 29, 2026' });
-    r = await call('PUT', `/leaves/${longId}/details`, { leave_type: 'Vacation Leave', num_days: 1, reason: 'n', inclusive_dates: 'n', correction_note: 'x'.repeat(800) });
+    r = await call('PUT', `/leaves/${longId}/details`, { leave_type: 'Vacation Leave', num_days: 1, reason: 'n', inclusive_dates: 'DEC 29', correction_note: 'x'.repeat(800) });
     const [longNote] = await q('SELECT LENGTH(note) n FROM correction_log ORDER BY id DESC LIMIT 1');
     check('a reason longer than 500 characters is cut to 500', r.status === 200 && longNote.n === 500, { status: r.status, len: longNote && longNote.n });
     check('history rows are only added: none of the earlier rows changed', JSON.stringify((await logs('LEAVE', appId)).map(x => x.before_data + x.after_data)) === JSON.stringify(lg.map(x => x.before_data + x.after_data)));

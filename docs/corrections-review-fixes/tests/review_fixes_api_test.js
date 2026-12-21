@@ -70,7 +70,9 @@ const fingerprint = async (c) => {
     const now = new RealDate();
     const [acc] = await q('SELECT year, month FROM accrual_logs ORDER BY year DESC, month DESC LIMIT 1');
     const [emp] = await q(`SELECT e.id FROM employees e JOIN leave_balances b ON b.employee_id = e.id
-      WHERE e.is_active = 1 AND b.vacation_leave >= 6 AND b.sick_leave >= 4 AND b.force_leave >= 2 ORDER BY e.id LIMIT 1`);
+      WHERE e.is_active = 1 AND b.vacation_leave >= 6 AND b.sick_leave >= 4 AND b.force_leave >= 2
+        AND NOT EXISTS (SELECT 1 FROM leave_applications l WHERE l.employee_id = e.id AND l.status <> 'Rejected' AND (l.inclusive_dates LIKE '%DEC%' OR l.date_to >= '2026-12-01')) -- free in December: duplicates are refused (docs/leave-day-guard)
+      ORDER BY e.id LIMIT 1`);
     const [other] = await q('SELECT id FROM employees WHERE id <> ? ORDER BY id LIMIT 1', [emp.id]);
     const E = emp.id;
     const start = await bal(E);
@@ -113,7 +115,7 @@ const fingerprint = async (c) => {
     s0 = await snap();
     r = await call('POST', `/leaves/${a1}/details/check`, { leave_type: 'Force Leave', date_from: '2026-12-22', date_to: '2026-12-22', num_days: fl, reason: 'x', inclusive_dates: 'x' });
     check(`#1 check: Force Leave ${fl} days OK (FL is given back by Undo first)`, r.status === 200 && r.data.ok === true, r.data);
-    r = await call('POST', `/leaves/${a1}/details/check`, { leave_type: 'Force Leave', num_days: fl + 1, reason: 'x', inclusive_dates: 'x' });
+    r = await call('POST', `/leaves/${a1}/details/check`, { leave_type: 'Force Leave', num_days: fl + 1, reason: 'x', inclusive_dates: 'DEC 22' });
     check(`#1 check: Force Leave ${fl + 1} days -> 400 Not enough credits`, r.status === 400 && /Not enough credits in Force Leave/.test(r.data.error), r.data);
     r = await call('POST', `/leaves/${a1}/details/check`, { leave_type: 'Vacation Leave', num_days: 0 });
     check('#1 check: 0 days -> 400', r.status === 400, r.data);

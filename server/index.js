@@ -36,6 +36,7 @@ migratePasswords();
 // --- ROUTES --- (one file per feature in ./routes; paths are unchanged)
 app.use(require('./routes/auth'));
 app.use(require('./routes/employees'));
+app.use(require('./routes/leaveGuard')); // duplicate leaves and holidays; must stay before leaves and corrections
 app.use(require('./routes/leaves'));
 app.use(require('./routes/accrual'));
 app.use(require('./routes/stats'));
@@ -44,6 +45,8 @@ app.use(require('./routes/leaveCard'));
 app.use(require('./routes/tardy'));
 app.use(require('./routes/monetization'));
 app.use(require('./routes/corrections'));
+app.use(require('./routes/holidays'));
+app.use(require('./routes/leaveCancel'));
 app.use(require('./routes/system'));
 
 // Start accepting requests only after the schema migrations have run (they are quick and idempotent).
