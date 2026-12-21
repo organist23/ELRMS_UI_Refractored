@@ -160,3 +160,14 @@ CREATE TABLE correction_log (
     changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     KEY correction_record (record_type, record_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 11. Holidays (only the admin's changes in Settings > Holidays; regular holidays are worked out by the app)
+CREATE TABLE holidays (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    holiday_date DATE NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    kind VARCHAR(10) NOT NULL,             -- ADDED = extra holiday / OFF = automatic holiday turned off
+    created_by VARCHAR(50) NULL,           -- logged-in admin
+    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY holiday_date (holiday_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
