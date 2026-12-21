@@ -1,6 +1,6 @@
 # Proof: existing core logic was not changed
 
-**Baseline:** `a47ad51` · **Covers:** the complete feature (steps 1 to 5, including the code-review fixes)
+**Baseline:** `a47ad51` · **Covers:** the complete feature (steps 1 to 5, including the fixes from both code reviews)
 
 - Of the 102 app files in the baseline (everything outside `docs/`), **95 are byte-identical**, 7 changed and
   none was removed.

@@ -72,7 +72,18 @@ They cover each of the 11 gaps in [REVIEW-FIXES.md](REVIEW-FIXES.md). The tests 
 the results above. The browser test found one problem, fixed before the commit: a quick Submit forgot the closed-month
 confirmation.
 
-## Existing tests, run again after step 5
+## Second code review
+
+| Test | Result |
+|---|---|
+| `tests/review2_api_test.js` (API end to end) | **26 passed, 0 failed** |
+| `tests/review2_ui_test.js` (real screens in Chrome) | **12 passed, 0 failed** |
+| Client production build | Passed |
+| All 874 stored leaves, read before and after | Same days |
+
+Every test in this report was run again on the final code.
+
+## Existing tests, run again on the final code
 
 | Test | Result |
 |---|---|
@@ -85,9 +96,12 @@ confirmation.
 | `corrections-review-fixes/tests/review_fixes_ui_test.js` | 39 passed, 0 failed |
 | `settings-review-fixes/tests/settings_ui_test.js` | 21 passed, 0 failed |
 
-The settings browser test failed one check in the first run of step 5 (20 passed, 1 failed: the message after a
+The settings browser test failed one check in one run during step 5 (20 passed, 1 failed: the message after a
 failed backup save) and passed fully in two reruns. That run was much slower. The check counts messages on screen,
 so a message that expired meanwhile is the likely cause. The backup code was not changed.
+
+`review_fixes_ui_test.js` stopped once before its first check, because a page was not loaded within the fixed waiting
+time of the test. It passed fully in two reruns.
 
 **Changes to the older tests**
 
@@ -114,9 +128,11 @@ Port 5001 must be free. The browser tests also need the client dev server on por
 node docs/leave-day-guard/tests/holidays_api_test.js
 node docs/leave-day-guard/tests/guard_api_test.js
 node docs/leave-day-guard/tests/review_api_test.js
+node docs/leave-day-guard/tests/review2_api_test.js
 node docs/leave-day-guard/tests/holidays_ui_test.js <folder for temporary files>
 node docs/leave-day-guard/tests/form_ui_test.js <folder for temporary files>
 node docs/leave-day-guard/tests/review_ui_test.js <folder for temporary files>
+node docs/leave-day-guard/tests/review2_ui_test.js <folder for temporary files>
 ```
 
 Some checks use leave #993 (`DEC 23-25`, 3 days). They need updating once that leave is corrected.

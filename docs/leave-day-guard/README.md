@@ -45,6 +45,7 @@ The same form is used for Encode (Employees and Leave Card) and for Edit (Approv
 | Every day is a holiday | Refused: no leave is needed |
 | Maternity Leave over a holiday | Allowed, calendar days |
 | Dates without a month, such as `14-16`, and no Date From / Date To | Refused |
+| Dates that go backwards, such as `JUNE 16-14` or `DEC 24-31, 1-2` | Refused |
 | A pending leave is approved | Same checks as filing |
 | The other leave is from a closed month | Allowed after the admin confirms that its days were given back |
 | A saved leave made only of holidays | Edit > Cancel This Leave |
@@ -59,7 +60,9 @@ The same form is used for Encode (Employees and Leave Card) and for Edit (Approv
 - Closed month, pending rollover and invalid values still give the original messages.
 - If re-approving an edited leave fails, the app puts the original back. That always works, also for an old
   leave that breaks these rules.
-- Sundays inside typed dates are still counted as typed, as before, unless the leave also contains a holiday.
+- Sundays inside typed dates are still counted as typed, as before, unless the leave also contains a holiday. An
+  edit keeps them while the dates stay the same; new dates are counted without Sundays.
+- Two half days on the same date are not duplicates.
 
 ## Existing leaves to review
 

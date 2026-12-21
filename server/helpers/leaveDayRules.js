@@ -22,6 +22,10 @@ function usedDays(days, leaveType, holidays, numDays) {
     return sundaysCounted ? days.filter(d => !split.holidays.some(h => h.date === d)) : split.charged;
 }
 
+// How much of a day a leave takes: a half-day leave takes 0.5 of its only day. In a longer leave it is not known
+// which day is the half one, so every day counts as whole.
+const partOfDay = (used, numDays) => (used.length === 1 && Number(numDays) > 0 && Number(numDays) < 1 ? Number(numDays) : 1);
+
 // What the server thinks of the dates of a leave.
 //   stored  : the leave being edited or approved (null when filing)
 //   compare : look for duplicates even when the days are the same as the stored ones (used by Approve)
@@ -62,9 +66,14 @@ async function examine(employeeId, details, stored, { compare = false } = {}) {
 
     // The form sends typed = true instead of a number: dates typed by hand are counted as typed
     const numDays = details.num_days ?? (details.typed && !mine.holidays.length ? days.length : mine.charged.length);
-    const wanted = new Set(usedDays(days, details.leave_type, holidays, numDays));
-    for (const { row, days: otherDays } of readable) {
-        const shared = usedDays(otherDays, row.leave_type, holidays, row.num_days).filter(d => wanted.has(d));
+    const wanted = usedDays(days, details.leave_type, holidays, numDays);
+    const taken = new Map(wanted.map(d => [d, partOfDay(wanted, numDays)])); // day -> total of all leaves on it
+    const used = readable.map(o => usedDays(o.days, o.row.leave_type, holidays, o.row.num_days));
+    readable.forEach(({ row }, i) => used[i].forEach(d => {
+        if (taken.has(d)) taken.set(d, taken.get(d) + partOfDay(used[i], row.num_days));
+    }));
+    for (const [i, { row }] of readable.entries()) {
+        const shared = used[i].filter(d => taken.get(d) > 1.0001); // two half days fit in one day
         if (shared.length) {
             result.conflicts.push({ id: row.id, leave_type: row.leave_type, status: row.status, inclusive_dates: row.inclusive_dates, is_closed: Number(row.is_closed) === 1, days: shared });
         }

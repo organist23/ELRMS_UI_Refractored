@@ -38,7 +38,8 @@ function monthOf(word) {
     if (w.length < 3) return -1;
     const exact = MONTHS.findIndex(m => m.startsWith(w));
     if (exact !== -1) return exact;
-    return MONTHS.findIndex(m => m.length > 5 && distance(w, m) <= 2);
+    // short names such as 'JULLY': the same first three letters and one mistake
+    return MONTHS.findIndex(m => (m.length > 5 ? distance(w, m) <= 2 : m.slice(0, 3) === w.slice(0, 3) && distance(w, m) <= 1));
 }
 
 function rangeDays(from, to) {
@@ -66,12 +67,16 @@ function yearFor(month, refDay, from, to) {
     return ry;
 }
 
+const NOTES = /\b(?:\d+(?:\.\d+)?|half|whole|one)[\s-]*(?:(?:working|calendar)\s*)?days?\b|\b[ap]\.?m\b\.?/gi; // "(3 DAYS)", "AM"
+const MAX_SHORT_WRAP = 15; // "JANUARY 30-2" is 4 days; "JUNE 16-14" would be 29, so it is a typing mistake
+const MAX_WRAP = 183; // the same for "JUNE 16 - MAY 14" without a year
+
 // Splits the text into parts { m1, d1, y1, m2, d2, y2 } (a year is null when it was not typed). Null when any
 // piece of it is not understood: guessing could count or compare a day that was never requested.
 function readParts(text) {
     if (!text) return null;
     const src = String(text).replace(/[\u2012-\u2015]/g, '-')
-        .replace(/\b(?:\d+(?:\.\d+)?|half|whole|one)[\s-]*(?:(?:working|calendar)\s*)?days?\b/gi, ' ') // "(3 DAYS)" is a note
+        .replace(NOTES, ' ')
         .replace(/\b(to|thru|through|until)\b/gi, '-');
     if (/\d[.:]\d/.test(src) || /(^|\D)(\d{3}|\d{5,})(?!\d)/.test(src)) return null;
     // 1-5: "28[, 2026] - JAN 2[, 2027]"   6: year   7: word   8-9: "28-29"   10: "18"
@@ -79,6 +84,7 @@ function readParts(text) {
     const onlySpacing = (t) => /^[\s,;&/().=]*$/.test(t); // a dash left over is a range that was not understood
     const parts = [];
     let month = null;
+    let lastDay = 0; // of the current month: "DEC 24-31, 1-2" goes back, so its second month is missing
     let leading = null; // a year typed before the first month
     let last = 0;
     let m;
@@ -87,10 +93,11 @@ function readParts(text) {
         last = re.lastIndex;
         if (m[1]) {
             const m2 = monthOf(m[3]);
-            if (month === null || m2 === -1) return null;
+            if (month === null || m2 === -1 || Number(m[1]) < lastDay) return null;
             const y2 = m[5] ? Number(m[5]) : null;
             parts.push({ m1: month, d1: Number(m[1]), y1: m[2] ? Number(m[2]) : (y2 !== null && month > m2 ? y2 - 1 : y2), m2, d2: Number(m[4]), y2 });
             month = m2;
+            lastDay = Number(m[4]);
         } else if (m[6]) {
             // a year belongs to the dates typed before it ("DEC 28-29, JAN 4, 2027")
             if (!parts.length) leading = Number(m[6]);
@@ -101,13 +108,17 @@ function readParts(text) {
             if (IGNORED_WORDS.test(m[7].toUpperCase())) continue;
             month = monthOf(m[7]);
             if (month === -1) return null; // a word that is not a month
+            lastDay = 0;
         } else {
             if (month === null) return null; // a day number before any month name
             const d1 = Number(m[8] || m[10]);
             const d2 = Number(m[9] || m[10]);
+            if (d1 < lastDay) return null;
+            if (d2 < d1 && 32 - d1 + d2 > MAX_SHORT_WRAP) return null;
             const m2 = d2 < d1 ? (month + 1) % 12 : month; // "JANUARY 30-2" runs into the next month
             parts.push({ m1: month, d1, y1: null, m2, d2, y2: null });
             month = m2;
+            lastDay = d2;
         }
     }
     if (!onlySpacing(src.slice(last)) || !parts.length) return null;
@@ -128,7 +139,7 @@ function parseInclusiveDates(text, { appliedAt, dateFrom = null, dateTo = null }
         const b = iso(y2, p.m2, p.d2);
         if (!isRealDay(a) || !isRealDay(b)) return null;
         const range = rangeDays(a, b);
-        if (!range) return null;
+        if (!range || (p.y2 === null && p.m2 < p.m1 && range.length > MAX_WRAP)) return null;
         range.forEach(d => days.add(d));
         ref = b; // the next month in the list is close to this one
     }
@@ -143,4 +154,16 @@ export function coveredDays(leave) {
     const parsed = parseInclusiveDates(leave.inclusive_dates, { appliedAt: dayText(leave.applied_at), dateFrom, dateTo });
     if (parsed) return parsed;
     return dateFrom && dateTo ? rangeDays(dateFrom, dateTo) : null;
+}
+
+// For display only (dashboard): when the text has words that are not understood, read just its months and
+// numbers, so an approved leave does not disappear. Nothing is checked or counted with this.
+export function daysToShow(leave) {
+    const exact = coveredDays(leave);
+    if (exact) return exact;
+    const text = String(leave.inclusive_dates || '').replace(NOTES, ' ').replace(/[A-Za-z]+/g, (word) => {
+        if (/^(to|thru|through|until)$/i.test(word) || monthOf(word) !== -1) return word;
+        return (word.length >= 3 && MONTHS.find(m => m.startsWith(word.slice(0, 3).toUpperCase()))) || ' ';
+    });
+    return coveredDays({ ...leave, inclusive_dates: text });
 }

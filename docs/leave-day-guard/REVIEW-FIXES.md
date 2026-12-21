@@ -1,6 +1,6 @@
 # Code-review fixes
 
-A code review of this feature found 11 gaps. All are fixed. The core logic was not edited: see
+A code review of this feature found 11 gaps, and a [second review](#second-review) found 8 more. All are fixed. The core logic was not edited: see
 [NO-CORE-CHANGES.md](NO-CORE-CHANGES.md).
 
 | # | Gap | Now |
@@ -20,6 +20,24 @@ A code review of this feature found 11 gaps. All are fixed. The core logic was n
 | Cancel a leave made only of holidays | Leave from a closed month |
 |---|---|
 | ![Cancel This Leave](screenshots/edit-cancel.png) | ![Confirm over a closed-month leave](screenshots/encode-closed-month.png) |
+
+## Second review
+
+A second review of the fixed code found 8 more gaps. All are fixed, again without editing the core.
+
+| # | Gap | Now |
+|---|---|---|
+| 1 | Changing only the leave type turned a half day into a full day | 0.5 stays while the dates are the same |
+| 2 | Typing `DEC 14-20` and then picking the same range charged the Sunday | A picked range never counts Sundays |
+| 3 | Editing only the reason removed typed Sundays from the count; a Sunday-only leave could not be edited | Typed Sundays stay while the dates are the same, unless the dates include a holiday |
+| 4 | Two half days on one date were refused as a duplicate | Allowed. More than one whole day in total is refused |
+| 5 | A backwards range such as `JUNE 16-14` was read as 29 days | Refused. `JAN 30-2` still means Jan 30 to Feb 2 |
+| 6 | Approved leaves with extra words could disappear from the dashboard | The dashboard skips such words. `AM`, `PM` and typos such as `JULLY` are now understood everywhere |
+| 7 | `DEC 24-31, 1-2` was read as Dec 1-2 | Refused: the second month must be typed |
+| 8 | An unclear year was noticed only in the first month | Every month is checked |
+
+All 874 stored leaves are read as the same days before and after these changes. Tests:
+`tests/review2_api_test.js` and `tests/review2_ui_test.js`.
 
 ## Changed decisions
 

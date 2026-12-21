@@ -44,7 +44,8 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
   const [typed, setTyped] = useState(false); // inclusive dates typed by hand (not written by the date pickers)
   const dates = JSON.stringify([leave_type, inclusive_dates, date_from, date_to]);
   const datesKey = JSON.stringify([dates, typed]);
-  const savedDates = useRef(dates).current; // Edit: the dates as saved
+  const savedDates = useRef(dates).current; // Edit: the leave type and dates as saved
+  const sameDates = !!edit && ['inclusive_dates', 'date_from', 'date_to'].every(f => leaveData[f] === (edit.initial[f] ?? ''));
   const hasDates = !!(inclusive_dates.trim() || (date_from && date_to));
   const [dayCheck, setDayCheck] = useState(null); // { key, failed } + the answer of /leaves/day-check
   const [round, setRound] = useState(0); // asks again after a refused save
@@ -72,9 +73,13 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
   const daysToSave = (answer) => {
     if (!answer || answer.failed || answer.correct_days === null) return leaveData.num_days;
     if (edit) {
-      // An edit is counted again. A half day (such as 0.5) stays as saved while its dates are the same.
+      // An edit is counted again. While the dates are the same, a half day (such as 0.5) stays, and so do typed
+      // Sundays that were counted when it was filed (unless there is a holiday, as in Encode).
       const saved = Number(edit.initial.num_days);
-      return dates === savedDates && !Number.isInteger(saved) ? Math.min(saved, answer.correct_days) : answer.correct_days;
+      const sameCounting = CALENDAR_DAY_LEAVES.includes(leave_type) === CALENDAR_DAY_LEAVES.includes(edit.initial.leave_type);
+      const sundaysCounted = sameDates && sameCounting && answer.holidays.length === 0 && saved > answer.correct_days;
+      const count = sundaysCounted ? answer.covered_days : answer.correct_days;
+      return sameDates && !Number.isInteger(saved) ? Math.min(saved, count) : count;
     }
     if (answer.holidays.length > 0) return answer.correct_days;
     return typed ? answer.covered_days : leaveData.num_days; // typed dates are counted as typed, as before
@@ -84,7 +89,7 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
   const isConfirmed = (answer) => !!answer?.can_confirm && confirmedKey === datesKey;
   const confirmed = isConfirmed(checked);
   // Edit: the saved dates have no leave day at all, so the leave can only be cancelled
-  const canCancel = !!edit?.onCancel && !!checked && checked.correct_days === 0 && dates === savedDates;
+  const canCancel = !!edit?.onCancel && !!checked && checked.correct_days === 0 && Number(numDays) === 0 && dates === savedDates;
 
   const earnedLeaves = ['Vacation Leave', 'Sick Leave'];
   const privilegeLeaves = ['Special Leave', 'Force Leave', 'Wellness Leave', 'Solo Parent Leave', 'Maternity Leave', 'Paternity Leave', 'Special Benefits for Women']
@@ -121,9 +126,10 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
 
   const handleDateChange = (field, value) => {
     const newData = { ...leaveData, [field]: value };
+    const pickedRange = (field === 'date_from' || field === 'date_to') && !!newData.date_from && !!newData.date_to;
     
     // 1. If date range changes, suggest inclusive dates
-    if ((field === 'date_from' || field === 'date_to') && newData.date_from && newData.date_to) {
+    if (pickedRange) {
       const start = new Date(newData.date_from);
       const end = new Date(newData.date_to);
 
@@ -144,7 +150,7 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
       }
     }
 
-    setTyped(field === 'inclusive_dates' || (typed && newData.inclusive_dates === leaveData.inclusive_dates));
+    setTyped(field === 'inclusive_dates' || (typed && !pickedRange)); // a picked range leaves Sundays out
 
     // 2. If Inclusive Dates string is manually edited, re-calculate num_days
     if (field === 'inclusive_dates') {

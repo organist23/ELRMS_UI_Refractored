@@ -9,7 +9,7 @@
 // `holidays` is a Set of 'YYYY-MM-DD' (Settings > Holidays): not leave days (except Maternity), not return days.
 
 import { CALENDAR_DAY_LEAVES } from '../../utils/leaveDays';
-import { coveredDays } from '../../utils/leaveDateText';
+import { daysToShow } from '../../utils/leaveDateText';
 
 export const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -26,7 +26,7 @@ const isDayOff = (d, holidays) => isSunday(d) || holidays.has(toISO(d));
 // All leave days of one application, as sorted unique ISO strings. ok=false when unreadable.
 export function leaveDaysOf(app, holidays = new Set()) {
   const calendarDays = CALENDAR_DAY_LEAVES.includes(app.leave_type);
-  const days = coveredDays(app);
+  const days = daysToShow(app);
   if (!days) return { ok: false, days: [] };
   const all = days.filter(d => calendarDays || !isSunday(fromISO(d)));
   const iso = calendarDays ? all : all.filter(d => !holidays.has(d));
