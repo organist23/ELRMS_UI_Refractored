@@ -333,6 +333,7 @@ const Leaves = () => {
           onClose={() => setEditing(null)}
           onSuccess={refreshAll}
           edit={{
+            id: editing.record.id,
             initial: {
               leave_type: editing.record.leave_type,
               date_from: toDateInputValue(editing.record.date_from),

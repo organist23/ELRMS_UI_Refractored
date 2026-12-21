@@ -1,6 +1,6 @@
 # Proof: existing core logic was not changed
 
-**Baseline:** `a47ad51` · **Covers:** steps 1 and 2
+**Baseline:** `a47ad51` · **Covers:** steps 1 to 3
 
 - Every existing server file except `server/index.js` is **byte-identical** to the baseline.
 - `server/index.js` has **two added lines** and nothing removed:
@@ -14,8 +14,13 @@
  app.use(require('./routes/system'));
 ```
 
-- The only other existing app file changed is `client/src/pages/Settings.jsx`: one new tab (3 lines added, and
-  one icon added to an import).
+- Three existing client files changed:
+  - `client/src/pages/Settings.jsx`: one new tab.
+  - `client/src/pages/Leaves.jsx`: one added line, the id of the leave being edited.
+  - `client/src/components/modals/EncodeLeaveModal.jsx`: the day check and its messages. With no holiday and no
+    duplicate, Encode sends the same request as before. Its own day counting (`countLeaveDays` and the typed
+    dates) is unchanged. Edit always sends the server's count.
+- The edit steps in `client/src/utils/corrections.js` (check, Undo, save, Approve, put back) are byte-identical.
 - `server/routes/leaveGuard.js` only reads. It refuses a request, or passes it on unchanged to the original
   handler. Approve, Undo and Reject do not go through it.
 - **Behaviour check:** the same 21 apply, approve, undo and reject calls give identical answers, balances,
@@ -52,10 +57,8 @@ same  fe07527270  server/routes/tardy.js
 same  7cb77eb4b0  server/schema.sql
 same  713360b98d  client/src/utils/leaveDays.js
 same  05796f5497  client/src/utils/corrections.js
-same  f3c0e053a5  client/src/components/modals/EncodeLeaveModal.jsx
 same  6a0c138b72  client/src/components/dashboard/leaveCalendar.js
 same  557fc5c1a3  client/src/pages/LeaveCardReport.jsx
-same  071bb63cd2  client/src/pages/Leaves.jsx
 ```
 
 To check again (no output means identical):

@@ -7,11 +7,26 @@
 |---|---|---|
 | 1 | Holiday list: automatic detection and Settings > Holidays | Done |
 | 2 | Server refuses duplicate leaves and leaves holidays out, for Encode and Edit | Done |
-| 3 | The form shows holidays left out, the corrected days and any conflict | Not started |
-| 4 | Final documentation and core proof | Not started |
+| 3 | The form shows holidays left out, the corrected days and any conflict | Done |
+| 4 | Final documentation and core proof | In progress |
 
-Until step 3, the form still suggests a number of days that includes holidays. The server then refuses to save
-and gives the right number, but the form cannot change it. **Steps 2 and 3 should be released together.**
+## The form
+
+The same form is used for Encode (Employees and Leave Card) and for Edit (Approval Queue).
+
+| Holiday left out | Duplicate refused |
+|---|---|
+| ![Encode with a holiday](screenshots/encode-holiday.png) | ![Encode with a duplicate](screenshots/encode-duplicate.png) |
+
+- The form checks the dates shortly after they are entered. Number of Days shows the count without holidays, with
+  the holidays named below it.
+- Submit is off when there is a duplicate, only holidays, or dates without a month. If it is clicked before the
+  check has answered, the form finishes the check first, then saves or shows the problem.
+- Edit counts the days again when it opens. If the count differs from the saved one, it says so before saving:
+
+  ![Edit with a new count](screenshots/edit-recount.png)
+- If the check cannot be reached, the form still works. The server checks again on every save.
+- A double click sends the leave once.
 
 ## Rules when a leave is filed or edited
 
@@ -74,6 +89,8 @@ holidays. These are announced each year, so the system cannot know them. Check t
 | `server/index.js` | Two added lines that connect the new routes |
 | `client/src/components/settings/Holidays.jsx`, `holidays.css` | The screen |
 | `client/src/pages/Settings.jsx` | The new tab |
+| `client/src/components/modals/EncodeLeaveModal.jsx` | The messages and the day count without holidays |
+| `client/src/pages/Leaves.jsx` | One added line: tells the form which leave is being edited |
 
 | API (login required) | Purpose |
 |---|---|
@@ -87,4 +104,4 @@ holidays. These are announced each year, so the system cannot know them. Check t
 **Database:** one new table, `holidays`, created automatically the first time it is needed. It keeps only added
 holidays and turned-off automatic ones. No existing table or column changes. The database backup includes it.
 
-**Rollback:** remove the two route lines in `server/index.js` and the tab in `Settings.jsx`. The table can stay.
+**Rollback:** revert the form (`EncodeLeaveModal.jsx`, `Leaves.jsx`), and remove the two route lines in `server/index.js` and the tab in `Settings.jsx`. The table can stay.

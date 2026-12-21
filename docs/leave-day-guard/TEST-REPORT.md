@@ -42,7 +42,25 @@ What they cover:
   Approve fails, the original leave and balance are put back.
 - **Order of messages:** closed month, rollover and invalid dates still give the original messages.
 
-## Existing tests, run again after step 2
+## Step 3: the form
+
+| Test | Result |
+|---|---|
+| `tests/form_ui_test.js` (real screens in Chrome) | **28 passed, 0 failed** |
+| Client production build | Passed |
+
+- **Encode**, from Employees and from the Leave Card: ordinary dates are unchanged; holidays are left out and
+  named; duplicates, holiday-only dates and dates without a month are explained and cannot be submitted.
+- **Edit**, pending and approved: the new count is shown before saving. Leave #993 goes from 3 to 2 days, and 1 day
+  returns to Force Leave and to VL (rolled back after the test).
+- **Quick clicks:** a triple click stores one leave and shows no error. Submitting before the check has answered
+  finishes the check first.
+- **Check unavailable:** the form still works, and the server still refuses the duplicate.
+
+Two problems were found by the tests and fixed before the commit: a triple click showed an error after a
+successful save, and a quick click on Save was ignored while the dates were being checked.
+
+## Existing tests, run again after step 3
 
 | Test | Result |
 |---|---|
@@ -53,14 +71,16 @@ What they cover:
 | `leave-corrections/tests/corrections_ui_test.js` | 21 passed, 0 failed |
 | `correction-log/tests/correction_log_ui_test.js` | 32 passed, 0 failed |
 | `corrections-review-fixes/tests/review_fixes_ui_test.js` | 39 passed, 0 failed |
-| `settings-review-fixes/tests/settings_ui_test.js` (after step 1) | 21 passed, 0 failed |
+| `settings-review-fixes/tests/settings_ui_test.js` | 21 passed, 0 failed |
 
 **Changes to the older tests**
 
 - The settings test now expects the Holidays tab.
 - Six leave tests picked an employee who already had a leave on the test dates, so the guard refused their sample
   leaves. They now pick an employee with no leave in December.
-- Four sample dates typed as `x` or `n` are now real dates. No other expected result was changed.
+- Four sample dates typed as `x` or `n` are now real dates.
+- The three leave browser tests ignore the form's new read-only check when they compare the list of requests.
+  Their sample of 6 days is now `DEC 1-7`, because Dec 6, 2026 is a Sunday and an edit is counted again.
 
 **Not covered**
 
@@ -72,12 +92,13 @@ What they cover:
 
 ## How to run
 
-Port 5001 must be free. The browser test also needs the client dev server on port 5173.
+Port 5001 must be free. The browser tests also need the client dev server on port 5173.
 
 ```
 node docs/leave-day-guard/tests/holidays_api_test.js
 node docs/leave-day-guard/tests/guard_api_test.js
 node docs/leave-day-guard/tests/holidays_ui_test.js <folder for temporary files>
+node docs/leave-day-guard/tests/form_ui_test.js <folder for temporary files>
 ```
 
 Some checks use leave #993 (`DEC 23-25`, 3 days). They need updating once that leave is corrected.

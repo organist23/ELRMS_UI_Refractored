@@ -202,7 +202,7 @@ const fingerprint = async (c) => {
     row = (await q('SELECT * FROM leave_applications WHERE id = ?', [apprId]))[0];
     let b = await bal(E);
     check('approved saved as Sick Leave: approved again, VL +2, SL -2', row.leave_type === 'Sick Leave' && row.status === 'Approved' && near(b.vacation_leave, Number(afterSetup.vacation_leave) + 2) && near(b.sick_leave, Number(afterSetup.sick_leave) - 2), { type: row.leave_type, status: row.status, vl: b.vacation_leave, sl: b.sick_leave });
-    check('approved edit used the core actions in order', JSON.stringify(posts.filter(p => p.u.startsWith('/leaves')).map(p => p.m + ' ' + p.u)) === JSON.stringify([`POST /leaves/${apprId}/details/check`, 'POST /leaves/undo', `PUT /leaves/${apprId}/details`, 'POST /leaves/approve']), posts.map(p => p.m + ' ' + p.u));
+    check('approved edit used the core actions in order', JSON.stringify(posts.filter(p => p.u.startsWith('/leaves') && p.u !== '/leaves/day-check').map(p => p.m + ' ' + p.u)) === JSON.stringify([`POST /leaves/${apprId}/details/check`, 'POST /leaves/undo', `PUT /leaves/${apprId}/details`, 'POST /leaves/approve']), posts.map(p => p.m + ' ' + p.u));
 
     // ---- 3. approved edit that is refused (Force Leave 6 days > 5): only the read-only check is sent, nothing is undone
     //      (updated for docs/corrections-review-fixes)
@@ -210,7 +210,7 @@ const fingerprint = async (c) => {
     const bBefore = await bal(E);
     await clickEdit('Processed Leaves', 'DEC 22-23');
     await setVal(`document.querySelector('.modal-content select')`, 'Force Leave'); await sleep(200);
-    await setVal(`document.querySelector('.modal-content input[placeholder="SEPT 8, 27, 28-29"]')`, 'DEC 1-6'); await sleep(300);
+    await setVal(`document.querySelector('.modal-content input[placeholder="SEPT 8, 27, 28-29"]')`, 'DEC 1-7'); await sleep(300);
     await submit();
     let t3 = [];
     for (let i = 0; i < 40 && !t3.some(t => /Nothing was changed|could not/.test(t)); i++) { await sleep(200); t3 = await toasts(); }
@@ -220,7 +220,7 @@ const fingerprint = async (c) => {
     check('refused edit: error says nothing was changed; leave still Approved Sick Leave 2 days, balances untouched',
       t3.some(t => /Not enough credits in Force Leave.*Nothing was changed/.test(t)) && row.status === 'Approved' && row.leave_type === 'Sick Leave' && near(row.num_days, 2) && near(b.sick_leave, bBefore.sick_leave) && near(b.vacation_leave, bBefore.vacation_leave) && near(b.force_leave, bBefore.force_leave),
       { toasts: t3, status: row.status, type: row.leave_type, days: row.num_days });
-    check('refused edit sent only the check (no Undo Approval, no Approve)', JSON.stringify(posts.filter(p => p.u.startsWith('/leaves')).map(p => p.m + ' ' + p.u.replace(/\d+/, 'ID'))) === JSON.stringify(['POST /leaves/ID/details/check']), posts.map(p => p.m + ' ' + p.u));
+    check('refused edit sent only the check (no Undo Approval, no Approve)', JSON.stringify(posts.filter(p => p.u.startsWith('/leaves') && p.u !== '/leaves/day-check').map(p => p.m + ' ' + p.u.replace(/\d+/, 'ID'))) === JSON.stringify(['POST /leaves/ID/details/check']), posts.map(p => p.m + ' ' + p.u));
     if (await js(`!!document.querySelector('.modal-content')`)) { await js(`(() => { [...document.querySelectorAll('.modal-content button')].find(b => b.textContent.trim() === 'Cancel').click(); return true; })()`); await sleep(500); }
 
     await sleep(1500);
