@@ -29,15 +29,24 @@ const LEAVE_FIELD = {
   'Special Benefits for Women': 'special_benefits_for_women'
 };
 
-// Note at the top of Edit for an approved leave (text only). Undo gives back only the days with pay, so a leave
-// that has days without pay gets a different explanation.
-const approvedNote = ({ with_pay, without_pay }) => [
-  'This leave is already approved. Change only what is wrong, then click Save Changes. The balance is corrected for you.',
-  Number(without_pay) > 0
-    ? `This leave has ${Number(without_pay)} day${Number(without_pay) === 1 ? '' : 's'} without pay, so making it shorter may not add days back to the balance.`
-    : 'Example: if you change 3 days to 2 days, 1 day goes back to the employee.',
-  Number(with_pay) > 0 ? 'Any balance shown here already has the days of this leave added back.' : '',
-].filter(Boolean).join(' ');
+// Note at the top of Edit for an approved leave (text only). Saving runs Undo, which gives back only the days with
+// pay, and then Approve, which splits the days into paid and unpaid again from the balance at that moment.
+const approvedNote = ({ with_pay, without_pay }) => {
+  const paid = Number(with_pay);
+  const unpaid = Number(without_pay);
+  let effect = 'Example: if you change 3 days to 2 days, 1 day goes back to the employee.';
+  if (unpaid > 0) {
+    effect = `This leave has ${unpaid} day${unpaid === 1 ? '' : 's'} without pay, so making it shorter may not add days back to the balance. `
+      + 'Saving any change, even only the reason, works out the pay again from the current balance: if the employee has credits now, days without pay may become paid and be deducted.';
+  } else if (!(paid > 0)) {
+    effect = 'This leave has no paid or unpaid days on record, so no days are given back. Saving any change may deduct its days from the balance.';
+  }
+  return [
+    'This leave is already approved. Change only what is wrong, then click Save Changes. The balance is corrected for you.',
+    effect,
+    paid > 0 ? 'Any balance shown here already has the days of this leave added back.' : '',
+  ].filter(Boolean).join(' ');
+};
 
 const Leaves = () => {
   const location = useLocation(); // Used to detect page navigation and re-sync is_closed state
