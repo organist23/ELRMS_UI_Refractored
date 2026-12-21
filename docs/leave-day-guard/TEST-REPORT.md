@@ -83,6 +83,11 @@ confirmation.
 
 Every test in this report was run again on the final code.
 
+## Simpler messages
+
+The messages, including the green notes in the Edit forms, were reworded and the tests now expect the new text. All tests in this report were run again with the
+same results, and the client production build passed. No rule or day count changed.
+
 ## Existing tests, run again on the final code
 
 | Test | Result |
@@ -100,8 +105,8 @@ The settings browser test failed one check in one run during step 5 (20 passed, 
 failed backup save) and passed fully in two reruns. That run was much slower. The check counts messages on screen,
 so a message that expired meanwhile is the likely cause. The backup code was not changed.
 
-`review_fixes_ui_test.js` stopped once before its first check, because a page was not loaded within the fixed waiting
-time of the test. It passed fully in two reruns.
+The older browser tests use fixed waiting times. `review_fixes_ui_test.js`, `corrections_ui_test.js` and
+`correction_log_ui_test.js` each failed once because a page or window was still loading. All passed fully when run again.
 
 **Changes to the older tests**
 

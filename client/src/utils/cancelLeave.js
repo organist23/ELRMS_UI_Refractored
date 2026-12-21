@@ -11,20 +11,20 @@ export const cancelLeave = async (leave) => {
     try {
       await api.post(`/leaves/${leave.id}/cancel/check`);
     } catch (err) {
-      throw new Error(`${errorText(err, 'The leave cannot be cancelled')} Nothing was changed.`);
+      throw new Error(`${errorText(err, 'The leave cannot be removed.')} Nothing was changed.`);
     }
     await api.post('/leaves/undo', { application_id: leave.id }); // nothing changed yet if this fails
   }
   try {
     await api.post(`/leaves/${leave.id}/cancel`, { edit_context: leave.status });
   } catch (err) {
-    const reason = errorText(err, 'The leave could not be cancelled');
+    const reason = errorText(err, 'The leave could not be removed.');
     if (!wasApproved) throw new Error(reason);
     try {
       await api.post('/leaves/approve', { application_id: leave.id }); // back to how it was
     } catch (restoreErr) {
-      throw new Error(`${reason} The leave could not be approved again and is now in Pending Requests: ${errorText(restoreErr, 'please check it')}`);
+      throw new Error(`${reason} The leave is now in Pending Requests. Please check it and approve it again. ${errorText(restoreErr, '')}`);
     }
-    throw new Error(`${reason} The leave was approved again; nothing was changed.`);
+    throw new Error(`${reason} Nothing was changed.`);
   }
 };

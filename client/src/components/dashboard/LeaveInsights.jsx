@@ -263,7 +263,7 @@ const LeaveInsights = () => {
             <Info size={12} aria-hidden="true" />
             <span>
               Based on {index.used} approved leave {index.used === 1 ? 'record' : 'records'}
-              {index.unreadable > 0 ? `; ${index.unreadable} could not be read and are not shown` : ''}. {state.holidays ? 'Holidays in Settings are not leave days or return days.' : 'The holidays could not be loaded, so a return date may fall on a holiday.'}
+              {index.unreadable > 0 ? `; ${index.unreadable} could not be read and are not shown` : ''}. {state.holidays ? 'Holidays are not counted as leave.' : 'Holidays could not be loaded, so a return date may be wrong.'}
               {state.at ? ` Updated ${new Date(state.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}.` : ''}
             </span>
             <button type="button" className="li-refresh" onClick={() => load()} disabled={state.refreshing}>

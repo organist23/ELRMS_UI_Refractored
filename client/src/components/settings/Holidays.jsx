@@ -80,7 +80,7 @@ const Holidays = () => {
     h.active ? `${h.name} turned off for ${year}.` : `${h.name} turned on for ${year}.`, h);
 
   const remove = async (h) => {
-    if (!(await confirm('Remove Holiday', `Remove ${h.name} (${showDate(h.date)}, ${year})? Leaves on that day will count it as a leave day again. Saved leaves are not changed.`))) return;
+    if (!(await confirm('Remove Holiday', `Remove ${h.name} (${showDate(h.date)}, ${year})? New leaves on this day will be deducted again. Leaves already saved will not change.`))) return;
     run(() => api.delete(`/holidays/${h.id}`), `${h.name} removed.`, h);
   };
 
@@ -88,7 +88,7 @@ const Holidays = () => {
     <div className="settings-section animate-fade-in">
       <header className="section-header">
         <h2>Holidays</h2>
-        <p>Days that are not counted as leave. Maternity Leave still counts them, because it runs in calendar days.</p>
+        <p>These days are not deducted from leave credits. Only Maternity Leave still counts them.</p>
       </header>
 
       <form className="settings-group hol-form" onSubmit={add}>
@@ -118,10 +118,10 @@ const Holidays = () => {
             <button type="button" className="icon-btn" aria-label="Close" onClick={() => setAffected(null)}><X size={16} /></button>
           </div>
           {affected.leaves.length === 0 ? (
-            <p className="hol-hint">{affected.unreadable.length ? 'No other saved leave needs a correction for this date.' : 'No saved leave needs a correction for this date.'}</p>
+            <p className="hol-hint">{affected.unreadable.length ? 'All other leaves on this date are correct.' : 'All leaves on this date are correct.'}</p>
           ) : (
             <>
-              <p className="hol-hint">Nothing was changed. Open the Approval Queue and use Edit to correct a leave; a leave in a closed month needs a Manual Balance Adjustment.</p>
+              <p className="hol-hint">These leaves need correcting. Go to Approval Queue and click Edit. If the month is closed, use Manual Balance Adjustment.</p>
               <ul className="hol-list">
                 {affected.leaves.map(l => (
                   <li key={l.id}>
@@ -129,7 +129,7 @@ const Holidays = () => {
                       <strong>{l.full_name}</strong>
                       <span>{l.leave_type} · {l.inclusive_dates} · {l.status}{l.is_closed ? ' · Closed month' : ''}</span>
                     </div>
-                    <span className="hol-count">Saved as {plural(l.num_days)}, should be {plural(l.correct_days)}{l.correct_days === 0 && !l.is_closed ? '. Use Edit > Cancel This Leave' : ''}</span>
+                    <span className="hol-count">Saved as {plural(l.num_days)}, should be {plural(l.correct_days)}{l.correct_days === 0 && !l.is_closed ? '. Click Edit, then Remove This Leave' : ''}</span>
                   </li>
                 ))}
               </ul>
@@ -137,7 +137,7 @@ const Holidays = () => {
           )}
           {affected.unreadable.length > 0 && (
             <>
-              <p className="hol-hint hol-unread">Could not be checked, because the dates cannot be read (for example, no month). Please look at them yourself:</p>
+              <p className="hol-hint hol-unread">The dates of these leaves are not clear. Please check them yourself:</p>
               <ul className="hol-list">
                 {affected.unreadable.map(l => (
                   <li key={l.id}>

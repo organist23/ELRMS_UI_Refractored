@@ -32,25 +32,25 @@ run(async ({ call, q }) => {
   const h1 = await old('JAN 14', 0.5); const h2 = await old('JAN 14', 0.5, { leave_type: 'Sick Leave' });
   accepted('4. first half day approved', await approve(h1));
   accepted('4. second half day on the same date approved', await approve(h2));
-  refused('4. a third half day is a duplicate', await file('JAN 14', 0.5), /Duplicate leave.*Vacation Leave.*and Sick Leave/);
-  refused('4. a full day is a duplicate', await file('JAN 14', 1), /Duplicate leave/);
+  refused('4. a third half day is a duplicate', await file('JAN 14', 0.5), /already has.*Vacation Leave.*and Sick Leave/);
+  refused('4. a full day is a duplicate', await file('JAN 14', 1), /already has/);
   await clear();
   await old('JAN 14', 1);
-  refused('4. a half day on a full day is a duplicate', await file('JAN 14', 0.5), /Duplicate leave/);
+  refused('4. a half day on a full day is a duplicate', await file('JAN 14', 0.5), /already has/);
   await clear();
   await old('JAN 13-14', 1.5);
-  refused('4. a longer leave with a half day counts whole days', await file('JAN 14', 0.5), /Duplicate leave/);
+  refused('4. a longer leave with a half day counts whole days', await file('JAN 14', 0.5), /already has/);
   await clear();
 
   // 5. backwards ranges
-  refused('5. JAN 16-14 is refused', await file('JAN 16-14', 29), /could not be read/);
-  refused('5. MAR 16 - FEB 14 without a year is refused', await file('MAR 16 - FEB 14', 300), /could not be read/);
+  refused('5. JAN 16-14 is refused', await file('JAN 16-14', 29), /check the dates/);
+  refused('5. MAR 16 - FEB 14 without a year is refused', await file('MAR 16 - FEB 14', 300), /check the dates/);
   check('5. JAN 30-2 still runs into February: 4 days', (await preview('JAN 30-2')).covered_days === 4);
   check('5. DEC 28 - JAN 2 still works: 6 days', (await preview('DEC 28 - JAN 2')).covered_days === 6);
 
   // 7. days that go backwards
-  refused('7. DEC 24-31, 1-2: the month is asked for', await file('DEC 24-31, 1-2', 9), /include the month/);
-  refused('7. DEC 14-16 (3) is refused', await file('DEC 14-16 (3)', 4), /could not be read/);
+  refused('7. DEC 24-31, 1-2: the month is asked for', await file('DEC 24-31, 1-2', 9), /Type the month first/);
+  refused('7. DEC 14-16 (3) is refused', await file('DEC 14-16 (3)', 4), /check the dates/);
   const ny = await preview('DEC 24-31, JAN 1-2');
   check("7. with the month: New Year's Day is found", ny.covered_days === 10 && ny.holidays.some(h => h.date === '2027-01-01'), ny);
   check('7. a list in order is read as before', (await preview('DEC 14, 16-17, 21')).covered_days === 4);
@@ -60,16 +60,16 @@ run(async ({ call, q }) => {
   const now = new Date(); const y = now.getFullYear(); const m = now.getMonth();
   const here = names[m]; const far = names[(m + 6) % 12]; const farYear = m + 6 > 11 ? y + 1 : y;
   const farDay = `${farYear}-${String((m + 6) % 12 + 1).padStart(2, '0')}-03`;
-  refused('8. the far month is second: the year is asked for', await file(`${here} 14, ${far} 3`, 2), /which year/);
-  check('8. with the year it is read', !/which year/.test((await preview(`${here} 14, ${y}, ${far} 3, ${farYear}`)).problem || ''));
-  check('8. Date From and Date To make it clear as well', !/which year/.test((await preview(`${here} 14, ${far} 3`, { date_from: `${y}-${String(m + 1).padStart(2, '0')}-14`, date_to: farDay })).problem || ''));
+  refused('8. the far month is second: the year is asked for', await file(`${here} 14, ${far} 3`, 2), /Which year/);
+  check('8. with the year it is read', !/Which year/.test((await preview(`${here} 14, ${y}, ${far} 3, ${farYear}`)).problem || ''));
+  check('8. Date From and Date To make it clear as well', !/Which year/.test((await preview(`${here} 14, ${far} 3`, { date_from: `${y}-${String(m + 1).padStart(2, '0')}-14`, date_to: farDay })).problem || ''));
 
   // 6. words and typing mistakes; the dashboard
   check('6. "AM" and "JANNUARY" are understood', (await preview('JAN 14 AM')).covered_days === 1 && (await preview('JAN 14 (P.M.)')).covered_days === 1 && (await preview('JANNUARY 14')).covered_days === 1);
   const readers = require('../../../server/helpers/leaveDates');
   const read = (t) => readers.coveredDays({ inclusive_dates: t, applied_at: '2026-06-10' });
   check('6. "JULLY 5" is July 5; "MAYBE 5" is not May', read('JULLY 5')?.[0] === '2026-07-05' && read('MAYBE 5') === null);
-  refused('6. other words are still not guessed when filing', await file('JAN 14 MORNING', 1), /type only dates/);
+  refused('6. other words are still not guessed when filing', await file('JAN 14 MORNING', 1), /check the dates/);
   require('module').register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) { try { return await n(s, c); } catch (e) { if (/^\\./.test(s)) return n(s + '.js', c); throw e; } }`));
   const { daysToShow, coveredDays } = await import(pathToFileURL(path.resolve(__dirname, '../../../client/src/utils/leaveDateText.js')).href);
   const show = (t) => (daysToShow({ inclusive_dates: t, applied_at: '2026-06-10T08:00:00' }) || []).join();

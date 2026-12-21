@@ -6,7 +6,7 @@ A code review of this feature found 11 gaps, and a [second review](#second-revie
 | # | Gap | Now |
 |---|---|---|
 | 1 | A pending leave could be approved although it counted a holiday or duplicated another leave | Approve checks both first and explains what to do. The original Approve then runs unchanged |
-| 2 | A saved leave made only of holidays could not be corrected; rejecting a Force Leave would move its days to VL | Edit offers **Cancel This Leave (0 days)**. Undo Approval gives the days back, then only the status changes to Rejected |
+| 2 | A saved leave made only of holidays could not be corrected; rejecting a Force Leave would move its days to VL | Edit offers **Remove This Leave (holiday only)**. Undo Approval gives the days back, then only the status changes to Rejected |
 | 3 | Editing a half-day leave changed it to a full day | 0.5 stays 0.5 while the dates are the same |
 | 4 | The same typed Sunday could be filed twice | Sundays are compared when the saved leave counted them |
 | 5 | Dates typed without a year, months ahead, could be read as last year | When the month is 4 to 8 months from the filing month, the form asks for the year or for Date From and Date To |
@@ -17,9 +17,9 @@ A code review of this feature found 11 gaps, and a [second review](#second-revie
 | 10 | If the day check failed once, the form could stay on a wrong number | Submit asks again, and the form checks again after a refused save |
 | 11 | "(3 DAYS)" in the dates was read as the 3rd of the month | Such notes are skipped. Any other word or number that is not understood is refused, never guessed |
 
-| Cancel a leave made only of holidays | Leave from a closed month |
+| Remove a leave made only of holidays | Leave from a closed month |
 |---|---|
-| ![Cancel This Leave](screenshots/edit-cancel.png) | ![Confirm over a closed-month leave](screenshots/encode-closed-month.png) |
+| ![Remove This Leave](screenshots/edit-cancel.png) | ![Confirm over a closed-month leave](screenshots/encode-closed-month.png) |
 
 ## Second review
 

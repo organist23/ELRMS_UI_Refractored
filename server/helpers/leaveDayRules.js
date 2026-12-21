@@ -11,8 +11,8 @@ const showDays = (days) => days.slice(0, 5).map(showDay).join('; ') + (days.leng
 const plural = (n) => `${n} day${n === 1 ? '' : 's'}`;
 const sameDays = (a, b) => !!a && !!b && a.length === b.length && a.every((d, i) => d === b[i]);
 
-const UNREADABLE = 'The inclusive dates could not be read, so holidays and duplicate leaves cannot be checked. Please include the month and type only dates, for example "DEC 14-16".';
-const NO_YEAR = 'It is not clear which year these dates are in. Please add the year, for example "JUL 20-22, 2027", or use Date From and Date To.';
+const UNREADABLE = 'Please check the dates. Type the month first, then the days. Example: DEC 14-16 or DEC 30 - JAN 2.';
+const NO_YEAR = 'Which year is this leave? Add the year, for example JUL 20-22, 2027.';
 
 // The days a leave really uses. Sundays are normally not leave days, but dates typed by hand are counted as
 // typed: when the saved number is higher than the Monday-Saturday count, its Sundays were counted as well.
@@ -56,7 +56,7 @@ async function examine(employeeId, details, stored, { compare = false } = {}) {
     Object.assign(result, { covered_days: days.length, correct_days: mine.charged.length, holidays: mine.holidays });
 
     if (mine.charged.length === 0 && mine.holidays.length > 0) {
-        result.error = `No leave is needed: ${mine.holidays.map(h => `${showDay(h.date)} is a holiday (${h.name})`).join('; ')}.`;
+        result.error = `No need to file a leave. ${mine.holidays.map(h => `${showDay(h.date)} is a holiday (${h.name})`).join('; ')}.`;
         return result;
     }
 
@@ -79,16 +79,20 @@ async function examine(employeeId, details, stored, { compare = false } = {}) {
         }
     }
     if (result.conflicts.length) {
-        const list = result.conflicts.map(c => `${c.leave_type} (${c.inclusive_dates || 'no dates text'}, ${c.status}) on ${showDays(c.days)}`).join(' and ');
+        const name = (c) => `${c.leave_type} (${c.inclusive_dates || 'no dates'}, ${c.status})`;
+        const [first] = result.conflicts;
+        const list = result.conflicts.length === 1
+            ? `a leave on ${showDays(first.days)}: ${name(first)}`
+            : `leaves on these dates: ${result.conflicts.map(c => `${name(c)} on ${showDays(c.days)}`).join(' and ')}`;
         result.can_confirm = result.conflicts.every(c => c.is_closed);
-        let advice = compare ? 'Edit or reject one of them first.' : 'Edit that leave instead, or choose other dates.';
-        if (result.can_confirm) advice = 'It was filed in a closed month and cannot be edited. Continue only if its days were already given back with a Manual Balance Adjustment.';
-        result.error = `Duplicate leave: this employee already has ${list}. ${advice}`;
+        let advice = compare ? 'Edit or reject one of the leaves first.' : 'Choose other dates, or edit that leave.';
+        if (result.can_confirm) advice = 'That leave can no longer be edited because its month is closed. Continue only if you already returned its days using Manual Balance Adjustment.';
+        result.error = `This employee already has ${list}. ${advice}`;
     }
     return result;
 }
 
-const holidaysCounted = (r, numDays) => `Holidays are not counted as leave: ${r.holidays.map(h => `${showDay(h.date)} (${h.name})`).join('; ')}. These dates are ${plural(r.correct_days)} of leave, not ${plural(Number(numDays))}.`;
+const holidaysCounted = (r, numDays) => `${r.holidays.map(h => `${showDay(h.date)} is a holiday (${h.name})`).join('; ')}. This leave should be ${plural(r.correct_days)}, not ${Number(numDays)}.`;
 
 // Locked: the month is closed (month of filing), or the yearly rollover is pending. The original handlers
 // check this with the same helpers. Returns the reason, or null.

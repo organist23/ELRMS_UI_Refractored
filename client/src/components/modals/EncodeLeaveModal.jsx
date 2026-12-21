@@ -9,6 +9,8 @@ const holidayDay = (iso) => {
   return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 };
 
+const countOf = (n) => `${Number(n)} day${Number(n) === 1 ? '' : 's'}`;
+
 // Edit mode (Approval Queue "Edit"): pass edit = { id, initial, onSave, onCancel }. The form opens filled with
 // initial, and Save calls onSave(details) instead of filing a new leave (see utils/corrections.js).
 const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
@@ -235,11 +237,11 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
     setSaving(true);
     try {
       await edit.onCancel();
-      showToast('Leave cancelled. No leave day is used.', 'success');
+      showToast('Leave removed. No leave days are used.', 'success');
       onSuccess();
       onClose();
     } catch (err) {
-      showToast(err.message || 'Failed to cancel the leave', 'error');
+      showToast(err.message || 'The leave could not be removed.', 'error');
       onSuccess(); // refresh the list
       setRound(n => n + 1);
     } finally {
@@ -357,17 +359,17 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
             {mayConfirm && !isInvalidRange && (
               <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', marginTop: '8px', fontSize: '0.75rem', fontWeight: 600, lineHeight: 1.4, cursor: 'pointer' }}>
                 <input type="checkbox" checked={confirmed} onChange={e => setConfirmedKey(e.target.checked ? datesKey : null)} />
-                The days of that closed-month leave were already given back. Continue with this leave.
+                Yes, I already returned those days. Continue.
               </label>
             )}
             {checked?.unreadable?.length > 0 && (
               <p style={{ color: '#b45309', fontSize: '0.75rem', marginTop: '6px', fontWeight: 600, lineHeight: 1.4 }}>
-                Not compared, because the dates could not be read: {checked.unreadable.map(l => `${l.leave_type} "${l.inclusive_dates || 'no dates'}"`).join(', ')}
+                Please check this employee's other leave yourself. Its dates are not clear: {checked.unreadable.map(l => `${l.leave_type} "${l.inclusive_dates || 'no dates'}"`).join(', ')}
               </p>
             )}
             {canCancel && (
               <button type="button" className="btn-secondary" style={{ marginTop: '10px' }} disabled={saving} onClick={handleCancelLeave}>
-                Cancel This Leave (0 days)
+                Remove This Leave (holiday only)
               </button>
             )}
           </div>
@@ -389,12 +391,12 @@ const EncodeLeaveModal = ({ employee, onClose, onSuccess, edit = null }) => {
             />
             {holidaysLeftOut.length > 0 && !isInvalidRange && (
               <p style={{ color: 'var(--accent)', fontSize: '0.75rem', marginTop: '6px', fontWeight: 600, lineHeight: 1.4 }}>
-                Not counted (holiday): {holidaysLeftOut.map(h => `${holidayDay(h.date)} (${h.name})`).join(', ')}
+                Holiday, not counted as leave: {holidaysLeftOut.map(h => `${holidayDay(h.date)} (${h.name})`).join(', ')}
               </p>
             )}
             {edit && checked && !checked.problem && Number(numDays) !== Number(edit.initial.num_days) && (
               <p style={{ color: '#b45309', fontSize: '0.75rem', marginTop: '6px', fontWeight: 600, lineHeight: 1.4 }}>
-                This leave is saved as {Number(edit.initial.num_days)} day(s). Saving changes it to {Number(numDays)} day(s).
+                This leave was {countOf(edit.initial.num_days)}. It will become {countOf(numDays)} when you save.
               </p>
             )}
             {wellnessWarning && (

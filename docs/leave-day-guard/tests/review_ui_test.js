@@ -36,28 +36,28 @@ run(async ({ q, token }) => {
   try {
     // 8. dashboard
     await b.go('#/');
-    check('8. dashboard uses the holiday list', await b.until(`/Holidays in Settings are not leave days or return days/.test(document.body.textContent)`, 10000), (await b.text('.li')).slice(-400));
+    check('8. dashboard uses the holiday list', await b.until(`/Holidays are not counted as leave/.test(document.body.textContent)`, 10000), (await b.text('.li')).slice(-400));
 
     // 1. approve
     await queue();
     await inRow('DEC 28-30', `/^Approve/.test(x.textContent.trim()) || /^Approve/.test(x.title)`); await sleep(500); await yes();
-    check('1. Approve of a leave that counts a holiday: explained, still pending', await b.until(`/Rizal Day.*not 3 days/.test(document.body.textContent)`) && (await row(counted)).status === 'Pending Approval');
+    check('1. Approve of a leave that counts a holiday: explained, still pending', await b.until(`/Rizal Day.*not 3\\./.test(document.body.textContent)`) && (await row(counted)).status === 'Pending Approval');
 
     // 2. cancel
     const b0 = await bal();
     await edit('DEC 25');
-    check('2. a holiday-only leave offers "Cancel This Leave (0 days)"', await says(/No leave is needed.*Cancel This Leave \(0 days\)/) && await disabled(), await b.text(M));
+    check('2. a holiday-only leave offers "Remove This Leave (holiday only)"', await says(/No need to file a leave.*Remove This Leave \(holiday only\)/) && await disabled(), await b.text(M));
     await b.js(`document.querySelector('${M} p.text-small').textContent = 'For: Sample Employee'; document.querySelectorAll('.toast-item').forEach(t => { t.style.visibility = 'hidden'; }); true`);
     await b.shot(path.join(scratch, 'form_cancel.png'));
-    await b.click(`${M} button`, 'Cancel This Leave');
+    await b.click(`${M} button`, 'Remove This Leave');
     check('2. cancelled', await closed() && (await row(xmas)).status === 'Rejected');
     const b1 = await bal();
     check('2. 1 day back to Force Leave and 1 to VL, no more', near(b1.force_leave - b0.force_leave, 1) && near(b1.vacation_leave - b0.vacation_leave, 1));
 
     // 3. half day
     await queue(); await edit('JAN 14');
-    check('3. a half day opens as 0.5, without a change notice', await enabled() && await days() === '0.5' && !/Saving changes it/.test(await b.text(M)), await b.text(M));
-    check('6. the form names the leave it could not compare', await says(/Not compared, because the dates could not be read: Vacation Leave "14-16"/), await b.text(M));
+    check('3. a half day opens as 0.5, without a change notice', await enabled() && await days() === '0.5' && !/It will become/.test(await b.text(M)), await b.text(M));
+    check('6. the form names the leave it could not compare', await says(/Please check this employee's other leave yourself\. Its dates are not clear: Vacation Leave "14-16"/), await b.text(M));
     await b.setVal(`${M} textarea`, 'new reason'); await submit(); await closed(); await sleep(400);
     check('3. saved with 0.5', near((await row(half)).num_days, 0.5) && (await row(half)).reason === 'new reason');
 
@@ -77,22 +77,22 @@ run(async ({ q, token }) => {
     await typed('DEC 29-31'); await sleep(1200);
     check('10. while the check fails: the typed count, Submit is on', await days() === '3' && await enabled(), await days());
     await b.js('window.__fail = 0; true'); await submit();
-    check('10. Submit asks again and finds the problem', await says(/Duplicate leave|No leave is needed|Not counted/) && await days() !== '3', await b.text(M));
+    check('10. Submit asks again and finds the problem', await says(/already has|No need to file a leave|not counted as leave/) && await days() !== '3', await b.text(M));
 
     // 9. closed month
     await typed('DEC 22');
-    check('9. closed-month leave: Submit is off until it is confirmed', await says(/filed in a closed month and cannot be edited.*already given back/) && await disabled());
+    check('9. closed-month leave: Submit is off until it is confirmed', await says(/its month is closed.*I already returned those days/) && await disabled());
     await b.js(`document.querySelector('${M} p.text-small').textContent = 'For: Sample Employee'; true`);
     await b.shot(path.join(scratch, 'form_closed.png'));
     await b.js(`document.querySelector('${M} input[type=checkbox]').click(); true`);
     check('9. confirmed: Submit is on', await enabled());
     await typed('DEC 21-22');
-    check('9. the confirmation is only for the dates it was given for', await says(/cannot be edited/) && await disabled() && await b.js(`document.querySelector('${M} input[type=checkbox]').checked`) === false);
+    check('9. the confirmation is only for the dates it was given for', await says(/can no longer be edited/) && await disabled() && await b.js(`document.querySelector('${M} input[type=checkbox]').checked`) === false);
     await typed('DEC 22');
     await enabled(); await submit(); check('9. filed', await closed());
     await queue();
     await inRow('DEC 22', `/^Approve/.test(x.textContent.trim()) || /^Approve/.test(x.title)`); await sleep(500); await yes();
-    check('9. Approve asks a second time', await b.until(`/Leave From a Closed Month/.test(document.body.textContent)`));
+    check('9. Approve asks a second time', await b.until(`/Same Date as an Older Leave/.test(document.body.textContent)`));
     await yes(); await sleep(1500);
     const last = (await q("SELECT * FROM leave_applications WHERE employee_id = ? AND inclusive_dates = 'DEC 22' ORDER BY id DESC LIMIT 1", [E]))[0];
     check('9. and is approved', last.status === 'Approved' && near(last.with_pay, 1), last);
@@ -100,7 +100,7 @@ run(async ({ q, token }) => {
     // 6. settings
     await b.go('#/settings'); await b.click('.settings-tab-btn', 'Holidays'); await b.until(`!!document.querySelector('li[data-date="2026-12-08"]')`);
     await b.click('li[data-date="2026-12-08"] button', 'Check leaves');
-    check('6. Check leaves shows the leaves it could not read', await says(/Could not be checked.*14-16/, '.hol-affected'), await b.text('.hol-affected'));
+    check('6. Check leaves shows the leaves it could not read', await says(/not clear.*14-16/, '.hol-affected'), await b.text('.hol-affected'));
     check('no browser errors', b.errors.filter(e => !/ERR_|Network/i.test(e)).length === 0, b.errors);
   } finally { b.close(); }
 });

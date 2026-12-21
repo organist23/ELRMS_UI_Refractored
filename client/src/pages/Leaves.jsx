@@ -188,7 +188,7 @@ const Leaves = () => {
           await send();
         } catch (err) {
           if (!err.response?.data?.can_confirm) throw err;
-          if (!(await confirm('Leave From a Closed Month', `${err.response.data.error} Approve anyway?`))) return;
+          if (!(await confirm('Same Date as an Older Leave', `${err.response.data.error} Approve anyway?`))) return;
           await send({ confirm_closed: true });
         }
       } else {
@@ -356,8 +356,8 @@ const Leaves = () => {
               reason: editing.record.reason || ''
             },
             note: editing.record.status === 'Approved'
-              ? 'Saving undoes this approval, saves the changes and approves the leave again (same rules as Approve). The balances include the days of this leave. If the new values fail, the original leave is approved again.'
-              : 'The leave stays in Pending Requests. Balances change only when it is approved.',
+              ? 'When you save, the old days are returned and the new days are deducted. The balance shown already includes the returned days. If there is a problem, the leave goes back to how it was.'
+              : 'This leave is still pending. No leave credits are deducted until it is approved.',
             onSave: (details) => editing.record.status === 'Approved'
               ? editApprovedLeave(editing.record, details)
               : editPendingLeave(editing.record, details),
@@ -373,7 +373,7 @@ const Leaves = () => {
           onSuccess={refreshAll}
           edit={{
             initial: editing.record,
-            note: 'Saving undoes this deduction, saves the changes and deducts again (same rules as Redo). The VL balance includes the days of this deduction.',
+            note: 'When you save, the old deduction is returned and the new one is deducted. The VL balance shown already includes the returned days.',
             onSave: (details) => editTardy(editing.record, details)
           }}
         />
@@ -386,7 +386,7 @@ const Leaves = () => {
           onSuccess={refreshAll}
           edit={{
             initial: { ...parseMonetizationPeriod(editing.record.period_text), vl_days: editing.record.vl, sl_days: editing.record.sl },
-            note: `Saving gives back VL ${editing.record.vl} / SL ${editing.record.sl} and monetizes the new values. Both are recorded on the leave card. The balances include the days of this monetization.`,
+            note: `When you save, VL ${editing.record.vl} / SL ${editing.record.sl} is returned and the new days are monetized. Both will show on the leave card. The balance shown already includes the returned days.`,
             onSave: (values) => editMonetization(editing.record, values)
           }}
         />
