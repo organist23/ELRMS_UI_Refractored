@@ -27,7 +27,7 @@ async function decide(employeeId, details, stored, { confirmed = false, compare 
     const r = await examine(employeeId, details, stored, { compare });
     if (r.error && !(r.can_confirm && confirmed)) return { error: r.error, can_confirm: r.can_confirm, correct_days: r.correct_days };
     if (r.holidays.length && Number(details.num_days) > r.correct_days) {
-        return { error: holidaysCounted(r, details.num_days), can_confirm: false, correct_days: r.correct_days };
+        return { error: holidaysCounted(r, details.num_days), can_confirm: false, correct_days: r.correct_days, holiday_counted: true };
     }
     return { error: null, over: r.conflicts };
 }
@@ -151,11 +151,11 @@ router.post('/api/leaves/approve', async (req, res, next) => {
         if (d.error) {
             if (d.correct_days === null) {
                 if (approvedBefore) return next(); // its dates could never be read
-                d.error += ' Use Edit to correct them, then approve.';
+                d.error += ' Click Edit to fix them, then approve.';
             } else if (d.correct_days === 0) {
-                d.error += ' Use Edit > Cancel This Leave.';
-            } else if (d.error.startsWith('Holidays')) {
-                d.error += ' Use Edit to count the days again, then approve.';
+                d.error += ' Click Edit, then Remove This Leave.';
+            } else if (d.holiday_counted) {
+                d.error += ' Click Edit and save it, then approve.';
             }
             return refuse(res, d);
         }

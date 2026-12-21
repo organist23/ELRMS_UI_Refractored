@@ -24,22 +24,22 @@ run(async ({ call, q }) => {
   const [p] = await q('SELECT id FROM leave_applications WHERE employee_id = ?', [E]);
   await call('POST', '/holidays', { date: '2027-01-12', name: 'Proclaimed day' });
   let b0 = await bal();
-  refused('1. a holiday added later: Approve is refused', await approve(p.id, { manual: true }), /Proclaimed day.*2 days of leave, not 3 days\. Use Edit to count the days again/);
+  refused('1. a holiday added later: Approve is refused', await approve(p.id, { manual: true }), /Proclaimed day.*should be 2 days, not 3\. Click Edit and save it, then approve/);
   refused('1. also without the manual mark', await approve(p.id), /Proclaimed day/);
   check('1. nothing was changed', (await row(p.id)).status === 'Pending Approval' && JSON.stringify(b0) === JSON.stringify(await bal()));
   accepted('1. after counting again (Edit)', await call('PUT', `/leaves/${p.id}/details`, { leave_type: 'Vacation Leave', date_from: null, date_to: null, inclusive_dates: 'JAN 11-13', num_days: 2, reason: 't', edit_context: 'Pending Approval' }));
   accepted('1. Approve works: 2 days', await approve(p.id, { manual: true }));
   check('1. VL -2', near(b0.vacation_leave - (await bal()).vacation_leave, 2));
   const d1 = await old('JAN 18-19', 2); const d2 = await old('JAN 19', 1);
-  refused('1. two old overlapping pending leaves: neither can be approved', await approve(d1, { manual: true }), /Duplicate leave.*Edit or reject one of them first/);
+  refused('1. two old overlapping pending leaves: neither can be approved', await approve(d1, { manual: true }), /already has.*Edit or reject one of the leaves first/);
   accepted('1. after rejecting one', await call('POST', '/leaves/reject', { application_id: d2 }));
   accepted('1. the other is approved', await approve(d1, { manual: true }));
-  refused('1. dates that cannot be read', await approve(await old('14-16', 3), { manual: true }), /include the month.*Use Edit/);
+  refused('1. dates that cannot be read', await approve(await old('14-16', 3), { manual: true }), /check the dates.*Click Edit/);
   // approved before, then undone
   const e1 = await old('JAN 19', 1, { with_pay: 1 });
   accepted('1. an old duplicate that was approved before can be approved again', await approve(e1, { manual: true }));
   const e2 = await old('JAN 12-14', 3, { with_pay: 3 });
-  refused('1. approved before, but counts a holiday: refused by hand', await approve(e2, { manual: true }), /2 days of leave, not 3/);
+  refused('1. approved before, but counts a holiday: refused by hand', await approve(e2, { manual: true }), /should be 2 days, not 3/);
   accepted('1. the edit steps (no manual mark) can always put it back', await approve(e2));
   await clear();
 
@@ -55,12 +55,12 @@ run(async ({ call, q }) => {
   accepted('2. cancel', await call('POST', `/leaves/${xmas}/cancel`, { edit_context: 'Approved' }));
   check('2. Force Leave +1 and VL +1 from Undo, and Cancel moves nothing to VL', near(b1.force_leave - b0.force_leave, 1) && near(b1.vacation_leave - b0.vacation_leave, 1) && JSON.stringify(b1) === JSON.stringify(await bal()) && (await q('SELECT MAX(id) m FROM ledger'))[0].m === ledger);
   const [log] = await q("SELECT * FROM correction_log WHERE record_type = 'LEAVE' AND record_id = ? ORDER BY id DESC LIMIT 1", [xmas]);
-  check('2. status Rejected, kept in the correction history', (await row(xmas)).status === 'Rejected' && /Cancelled/.test(log.note) && JSON.parse(log.before_data).status === 'Approved' && JSON.parse(log.after_data).status === 'Rejected' && log.changed_by === 'admin', log);
+  check('2. status Rejected, kept in the correction history', (await row(xmas)).status === 'Rejected' && /Removed/.test(log.note) && JSON.parse(log.before_data).status === 'Approved' && JSON.parse(log.after_data).status === 'Rejected' && log.changed_by === 'admin', log);
   const work = await old('JAN 20', 1);
   refused('2. a leave with leave days cannot be cancelled', await call('POST', `/leaves/${work}/cancel`), /has leave days/);
   accepted('2. a Sunday-only leave can', await call('POST', `/leaves/${await old('JAN 24', 1)}/cancel`));
   check('2. login required, unknown leave -> 404', (await call('POST', `/leaves/${work}/cancel`, {}, null)).status === 401 && (await call('POST', '/leaves/99999999/cancel')).status === 404);
-  refused('2. Approve explains it', await approve(await old('DEC 25', 1), { manual: true }), /No leave is needed.*Cancel This Leave/);
+  refused('2. Approve explains it', await approve(await old('DEC 25', 1), { manual: true }), /No need to file a leave.*Remove This Leave/);
   await clear();
 
   // ---------- 3. half day ----------
@@ -72,8 +72,8 @@ run(async ({ call, q }) => {
 
   // ---------- 4. typed Sundays ----------
   accepted('4. a typed Sunday (JAN 24) is counted as typed, as before', await file('JAN 24', 1));
-  refused('4. the same Sunday again', await file('JAN 24', 1), /Duplicate leave.*Jan 24, 2027/);
-  check('4. the form sees it as well', /Duplicate leave/.test((await preview({ inclusive_dates: 'JAN 24', typed: true })).problem));
+  refused('4. the same Sunday again', await file('JAN 24', 1), /already has.*Jan 24, 2027/);
+  check('4. the form sees it as well', /already has/.test((await preview({ inclusive_dates: 'JAN 24', typed: true })).problem));
   accepted('4. a range from the date pickers over that Sunday is not a duplicate', await file('JAN 23-25', 2));
   await clear();
 
@@ -81,9 +81,9 @@ run(async ({ call, q }) => {
   const m = new Date().getMonth(); // filing month
   const far = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][(m + 6) % 12];
   const y = new Date().getFullYear();
-  refused('5. six months away without a year: asked for', await file(`${far} 14`, 1), /which year/);
+  refused('5. six months away without a year: asked for', await file(`${far} 14`, 1), /Which year/);
   accepted('5. with the year typed', await file(`${far} 14, ${y + 1}`, 1));
-  refused('5. the same day with Date From is the same leave', await file(`${far} 14`, 1, { date_from: `${y + 1}-${String((m + 6) % 12 + 1).padStart(2, '0')}-14`, date_to: `${y + 1}-${String((m + 6) % 12 + 1).padStart(2, '0')}-14` }), /Duplicate leave/);
+  refused('5. the same day with Date From is the same leave', await file(`${far} 14`, 1, { date_from: `${y + 1}-${String((m + 6) % 12 + 1).padStart(2, '0')}-14`, date_to: `${y + 1}-${String((m + 6) % 12 + 1).padStart(2, '0')}-14` }), /already has/);
   check('5. the count ignores the typed year', (await preview({ inclusive_dates: `${far} 20-21, ${y + 1}`, typed: true })).covered_days === 2);
   await clear();
 
@@ -108,14 +108,14 @@ run(async ({ call, q }) => {
   // ---------- 9. closed month ----------
   const closed = await old('DEC 22', 1, { status: 'Approved', with_pay: 1, applied_at: new Date(2026, 10, 10) }); // filed in November, closed
   let r = await file('DEC 22', 1, { leave_type: 'Sick Leave' });
-  refused('9. refused at first, and says it cannot be edited', r, /filed in a closed month and cannot be edited/);
+  refused('9. refused at first, and says it cannot be edited', r, /can no longer be edited because its month is closed/);
   check('9. it may be confirmed', r.data.can_confirm === true && (await preview({ inclusive_dates: 'DEC 22' })).can_confirm === true, r);
   accepted('9. after confirming it is filed', await file('DEC 22', 1, { leave_type: 'Sick Leave', confirm_closed: true }));
   await sleep(300);
   const note = (await q("SELECT note, changed_by FROM correction_log WHERE record_type = 'LEAVE' AND record_id = ?", [closed]))[0];
   check('9. who confirmed it is kept with the closed leave', /Another leave was filed on Dec 22, 2026.*already given back/.test(note?.note) && note.changed_by === 'admin', note);
   check('9. the closed leave itself is unchanged', (await row(closed)).status === 'Approved');
-  refused('9. an open leave can never be confirmed away', await file('DEC 22', 1, { confirm_closed: true }), /Duplicate leave.*Sick Leave/);
+  refused('9. an open leave can never be confirmed away', await file('DEC 22', 1, { confirm_closed: true }), /already has.*Sick Leave/);
   const sick = (await q("SELECT id FROM leave_applications WHERE employee_id = ? AND leave_type = 'Sick Leave'", [E]))[0].id;
   r = await approve(sick, { manual: true });
   check('9. Approve asks again', r.status === 400 && r.data.can_confirm === true, r);
@@ -126,5 +126,5 @@ run(async ({ call, q }) => {
   await old('DEC 3', 1);
   accepted('11. "(3 DAYS)" is not Dec 3', await file('DEC 14-16 (3 DAYS)', 3));
   check('11. it is 3 days', (await preview({ employee_id: 'none', inclusive_dates: 'DEC 14-16 (3 DAYS)', typed: true })).covered_days === 3);
-  refused('11. a word that is not understood is not guessed', await file('DEC 17 MORNING', 1), /type only dates/);
+  refused('11. a word that is not understood is not guessed', await file('DEC 17 MORNING', 1), /check the dates/);
 });

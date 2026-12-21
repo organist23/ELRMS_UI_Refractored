@@ -15,11 +15,11 @@ const router = express.Router();
 
 // Returns why this leave cannot be cancelled, or null
 async function cannotCancel(app, statuses) {
-    if (!statuses.includes(app.status)) return 'Only pending or approved leaves can be cancelled.';
-    const lock = await monthOrRolloverLock(app.applied_at, 'Cancelling');
+    if (!statuses.includes(app.status)) return 'Only pending or approved leaves can be removed.';
+    const lock = await monthOrRolloverLock(app.applied_at, 'Removing');
     if (lock) return lock;
     const r = await examine(app.employee_id, app, app);
-    if (r.correct_days !== 0) return 'This leave has leave days, so it cannot be cancelled here. Use Edit or Reject instead.';
+    if (r.correct_days !== 0) return 'This leave still has leave days, so it cannot be removed here. Use Edit or Reject instead.';
     return null;
 }
 
@@ -58,7 +58,7 @@ router.post('/api/leaves/:id/cancel', async (req, res) => {
             if (result.affectedRows !== 1) throw new Error('This leave was changed in the meantime. Please try again.');
             await connection.execute(
                 "INSERT INTO correction_log (record_type, record_id, employee_id, before_data, after_data, note, changed_by) VALUES ('LEAVE', ?, ?, ?, ?, ?, ?)",
-                [app.id, app.employee_id, JSON.stringify(before), JSON.stringify({ ...before, status: 'Rejected' }), 'Cancelled: these dates have no leave days (holiday or Sunday).', req.adminUser || null]
+                [app.id, app.employee_id, JSON.stringify(before), JSON.stringify({ ...before, status: 'Rejected' }), 'Removed: these dates are holidays or Sundays, so no leave is needed.', req.adminUser || null]
             );
             await connection.commit();
         } catch (err) {

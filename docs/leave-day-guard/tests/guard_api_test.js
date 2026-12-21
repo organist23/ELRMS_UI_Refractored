@@ -58,9 +58,9 @@ run(async ({ call, q, token }) => {
 
   // ---------- duplicates when filing ----------
   accepted('file VL JAN 11-13', await file('JAN 11-13', 3));
-  refused('same dates again', await file('JAN 11-13', 3), /Duplicate leave: .*Vacation Leave \(JAN 11-13, Pending Approval\) on Jan 11, 2027/);
-  refused('another leave type on one of the days', await file('JAN 13-15', 3, { leave_type: 'Sick Leave' }), /Duplicate leave: .* on Jan 13, 2027\./);
-  refused('Date From / Date To only', await file('', 1, { date_from: '2027-01-12', date_to: '2027-01-12' }), /Duplicate leave/);
+  refused('same dates again', await file('JAN 11-13', 3), /already has a leave on Jan 11, 2027.*: Vacation Leave \(JAN 11-13, Pending Approval\)/);
+  refused('another leave type on one of the days', await file('JAN 13-15', 3, { leave_type: 'Sick Leave' }), /already has a leave on Jan 13, 2027: /);
+  refused('Date From / Date To only', await file('', 1, { date_from: '2027-01-12', date_to: '2027-01-12' }), /already has/);
   refused('one shared day inside a list', await file('JAN 8, 12, 20', 3), /on Jan 12, 2027/);
   refused('a range over two months, as the form writes it', await file('DEC 29 - JAN 11', 1, { date_from: '2026-12-29', date_to: '2027-01-11' }), /on Jan 11, 2027/);
   check('nothing was stored by the refused ones', (await mine()).length === 1);
@@ -68,18 +68,18 @@ run(async ({ call, q, token }) => {
   accepted('same days, another employee', await file('JAN 11-13', 3, { employee_id: other.id }));
   const first = (await mine())[0].id;
   accepted('approve JAN 11-13', await call('POST', '/leaves/approve', { application_id: first }));
-  refused('an approved leave blocks too', await file('JAN 12', 1), /Approved\) on Jan 12/);
+  refused('an approved leave blocks too', await file('JAN 12', 1), /on Jan 12, 2027: Vacation Leave \(JAN 11-13, Approved\)/);
   await call('POST', '/leaves/reject', { application_id: await lastId() });
   accepted('a rejected leave does not block', await file('JAN 14', 1));
-  refused('dates without a month', await file('14-16', 3), /include the month/);
+  refused('dates without a month', await file('14-16', 3), /Type the month first/);
 
   // ---------- double click ----------
   const twice = await Promise.all([file('JAN 18', 1), file('JAN 18', 1), file('JAN 18', 1)]);
-  check('three identical requests at once: exactly one is stored', twice.filter(r => r.status === 200).length === 1 && twice.filter(r => /Duplicate leave/.test(r.data.error)).length === 2, twice);
+  check('three identical requests at once: exactly one is stored', twice.filter(r => r.status === 200).length === 1 && twice.filter(r => /already has/.test(r.data.error)).length === 2, twice);
   accepted('the queue is free again', await file('JAN 19', 1));
 
   // ---------- holidays when filing ----------
-  refused('DEC 23-25 as 3 days', await file('DEC 23-25', 3, { leave_type: 'Force Leave' }), /Dec 25, 2026 \(Christmas Day\)\. These dates are 2 days of leave, not 3 days/);
+  refused('DEC 23-25 as 3 days', await file('DEC 23-25', 3, { leave_type: 'Force Leave' }), /Dec 25, 2026 is a holiday \(Christmas Day\)\. This leave should be 2 days, not 3\./);
   accepted('DEC 23-25 as 2 days', await file('DEC 23-25', 2, { leave_type: 'Force Leave' }));
   const fl = await lastId();
   const b0 = await bal();
@@ -87,7 +87,7 @@ run(async ({ call, q, token }) => {
   const b1 = await bal();
   const row = (await mine()).at(-1);
   check('approve: 2 days with pay, 0 without pay, FL -2 and VL -2; the text stays as typed', near(row.with_pay, 2) && near(row.without_pay, 0) && near(b0.force_leave - b1.force_leave, 2) && near(b0.vacation_leave - b1.vacation_leave, 2) && near(b0.leave_w_o_pay, b1.leave_w_o_pay) && row.inclusive_dates === 'DEC 23-25', row);
-  refused('holidays only', await file('DEC 30-31', 2), /No leave is needed: Dec 30, 2026 is a holiday \(Rizal Day\); Dec 31, 2026/);
+  refused('holidays only', await file('DEC 30-31', 2), /No need to file a leave\. Dec 30, 2026 is a holiday \(Rizal Day\); Dec 31, 2026/);
   accepted('a leave that only shares the holiday Dec 25 is not a duplicate', await file('DEC 25-26', 1));
   if (emp.maternity_leave > 5) accepted('Maternity Leave counts the holiday', await file('NOV 29 - DEC 1', 3, { leave_type: 'Maternity Leave', date_from: '2027-11-29', date_to: '2027-12-01' }));
   await call('POST', '/holidays', { date: '2027-01-22', name: 'Town Fiesta' });
@@ -100,9 +100,9 @@ run(async ({ call, q, token }) => {
   const p = await lastId();
   const edit = (id, inclusive_dates, num_days, o = {}) => call('PUT', `/leaves/${id}/details`, { leave_type: 'Vacation Leave', date_from: null, date_to: null, reason: 'e', edit_context: 'Pending Approval', inclusive_dates, num_days, ...o });
   accepted('edit: only the reason', await edit(p, 'JAN 27', 1));
-  refused('edit onto another leave', await edit(p, 'JAN 12-13', 2), /Duplicate leave/);
+  refused('edit onto another leave', await edit(p, 'JAN 12-13', 2), /already has/);
   refused('edit with a holiday counted', await edit(p, 'JAN 21-22', 2), /Town Fiesta/);
-  refused('edit to dates without a month', await edit(p, '27', 1), /include the month/);
+  refused('edit to dates without a month', await edit(p, '27', 1), /Type the month first/);
   check('refused edits changed nothing', (await mine()).at(-1).inclusive_dates === 'JAN 27');
   accepted('edit overlapping only itself', await edit(p, 'JAN 27-28', 2));
   const race = await Promise.all([file('FEB 2', 1), edit(p, 'FEB 2', 1)]);
@@ -129,7 +129,7 @@ run(async ({ call, q, token }) => {
 
   let b = await bal();
   let msg = await editApproved(first, { inclusive_dates: 'JAN 18-19', num_days: 2 });
-  check('approved: a duplicate is refused before Undo, nothing changed', /Duplicate leave.*Nothing was changed/.test(msg) && sent.length === 1 && (await appRow(first)).status === 'Approved' && JSON.stringify(b) === JSON.stringify(await bal()), { msg, sent });
+  check('approved: a duplicate is refused before Undo, nothing changed', /already has.*Nothing was changed/.test(msg) && sent.length === 1 && (await appRow(first)).status === 'Approved' && JSON.stringify(b) === JSON.stringify(await bal()), { msg, sent });
   msg = await editApproved(first, { inclusive_dates: 'JAN 20-22', num_days: 3 });
   check('approved: a counted holiday is refused before Undo', /Town Fiesta.*Nothing was changed/.test(msg) && sent.length === 1, { msg, sent });
   msg = await editApproved(first, { inclusive_dates: 'JAN 20-22', num_days: 2 });
@@ -146,7 +146,7 @@ run(async ({ call, q, token }) => {
   await q("UPDATE leave_applications SET inclusive_dates = 'DEC 7-9', num_days = 3 WHERE id = ?", [hol]);
   await call('POST', '/leaves/approve', { application_id: hol });
   b = await bal();
-  check('old leave charged for a holiday: saving 3 days again is refused', /Immaculate Conception.*2 days of leave, not 3/.test(await editApproved(hol, { inclusive_dates: 'DEC 7-9', num_days: 3 })));
+  check('old leave charged for a holiday: saving 3 days again is refused', /Immaculate Conception.*should be 2 days, not 3/.test(await editApproved(hol, { inclusive_dates: 'DEC 7-9', num_days: 3 })));
 
   // Approve fails after the new details were saved: the original values must go back, holiday and all
   failApprove = 1;
@@ -156,9 +156,9 @@ run(async ({ call, q, token }) => {
   failApprove = 0;
   msg = await editApproved(hol, { inclusive_dates: 'DEC 7-9', num_days: 2 });
   check('recount to 2 days: 1 day goes back to VL', msg === '' && near((await bal()).vacation_leave - b.vacation_leave, 1), msg);
-  check('the put-back rule cannot be used to edit an approved leave back to 3 days', /not 3 days/.test(await editApproved(hol, { inclusive_dates: 'DEC 7-9', num_days: 3 })));
+  check('the put-back rule cannot be used to edit an approved leave back to 3 days', /not 3\./.test(await editApproved(hol, { inclusive_dates: 'DEC 7-9', num_days: 3 })));
   await call('POST', '/leaves/undo', { application_id: hol });
-  refused('nor by a normal edit once it is pending', await edit(hol, 'DEC 7-9', 3), /not 3 days/);
+  refused('nor by a normal edit once it is pending', await edit(hol, 'DEC 7-9', 3), /not 3\./);
   fs.rmSync(tmp, { recursive: true });
 
   // ---------- the original messages come first ----------
@@ -179,7 +179,7 @@ run(async ({ call, q, token }) => {
   let v = await preview({ employee_id: other.id, leave_type: 'Vacation Leave', inclusive_dates: 'DEC 23-25' });
   check('preview: 2 days, Christmas left out, no problem', v.correct_days === 2 && v.holidays[0]?.name === 'Christmas Day' && v.problem === null, v);
   v = await preview({ employee_id: other.id, leave_type: 'Sick Leave', inclusive_dates: 'JAN 11' });
-  check('preview: the conflict is named', /Duplicate leave/.test(v.problem) && v.conflicts.length === 1, v);
+  check('preview: the conflict is named', /already has/.test(v.problem) && v.conflicts.length === 1, v);
   v = await preview({ application_id: hol, leave_type: 'Vacation Leave', inclusive_dates: 'DEC 7-9' });
   check('preview in Edit: not compared with itself', v.problem === null && v.correct_days === 2, v);
   check('preview: login required, unknown leave -> 404', (await call('POST', '/leaves/day-check', {}, null)).status === 401 && (await call('POST', '/leaves/day-check', { application_id: 99999999 })).status === 404);

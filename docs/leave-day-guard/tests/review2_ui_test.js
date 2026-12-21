@@ -43,12 +43,12 @@ run(async ({ q, token }) => {
 
     // 3. only the reason of a leave with typed Sundays
     await edit('JAN 18-24');
-    check('3. a leave filed as 7 days with its Sunday opens as 7', await days() === '7' && !/Saving changes it/.test(await b.text(M)), await days());
+    check('3. a leave filed as 7 days with its Sunday opens as 7', await days() === '7' && !/It will become/.test(await b.text(M)), await days());
     await b.setVal(`${M} select`, 'Maternity Leave').catch(() => {}); await b.setVal(`${M} select`, 'Vacation Leave');
     await b.setVal(`${M} textarea`, 'new reason'); await sleep(800); await enabled(); await submit(); await closed(); await sleep(400);
     check('3. saved with 7', near((await row(week)).num_days, 7) && (await row(week)).reason === 'new reason');
     await edit('JAN 31');
-    check('3. a Sunday filed as 1 day can be edited', await days() === '1' && await enabled() && !/Cancel This Leave/.test(await b.text(M)), await b.text(M));
+    check('3. a Sunday filed as 1 day can be edited', await days() === '1' && await enabled() && !/Remove This Leave/.test(await b.text(M)), await b.text(M));
     await b.setVal(`${M} textarea`, 'new reason'); await submit(); await closed(); await sleep(400);
     check('3. saved with 1', near((await row(sunday)).num_days, 1) && (await row(sunday)).reason === 'new reason');
 
@@ -67,7 +67,7 @@ run(async ({ q, token }) => {
     await pick(1, ''); await pick(2, '');
     for (const t of ['DEC 16-14', 'DEC 24-31, 1-2']) {
       await text(t); await sleep(1000);
-      check(`5/7. "${t}" is explained and cannot be submitted`, await b.js(`document.querySelector('${M} button[type=submit]').disabled`) && /could not be read/.test(await b.text(M)), await b.text(M));
+      check(`5/7. "${t}" is explained and cannot be submitted`, await b.js(`document.querySelector('${M} button[type=submit]').disabled`) && /check the dates/.test(await b.text(M)), await b.text(M));
     }
     check('no browser errors', b.errors.length === 0, b.errors);
   } finally { b.close(); }

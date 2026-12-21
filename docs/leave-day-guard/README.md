@@ -48,7 +48,7 @@ The same form is used for Encode (Employees and Leave Card) and for Edit (Approv
 | Dates that go backwards, such as `JUNE 16-14` or `DEC 24-31, 1-2` | Refused |
 | A pending leave is approved | Same checks as filing |
 | The other leave is from a closed month | Allowed after the admin confirms that its days were given back |
-| A saved leave made only of holidays | Edit > Cancel This Leave |
+| A saved leave made only of holidays | Edit > Remove This Leave |
 | Dates without a year, 4 to 8 months from the filing month | Refused until the year is clear |
 | Edit that keeps the same days, such as a new reason | Not compared with other leaves again; holidays are still checked |
 | Edit of an approved leave | Checked before the approval is undone, so a refusal changes nothing |
@@ -57,6 +57,7 @@ The same form is used for Encode (Employees and Leave Card) and for Edit (Approv
 - Two leaves that share only a holiday or a Sunday are not duplicates, because neither uses a leave day there.
 - A leave whose own dates cannot be read cannot be compared. The form and Check leaves name it. One is stored
   today: #584 (`14-16`).
+- Messages are written in plain words and say what to do next.
 - Closed month, pending rollover and invalid values still give the original messages.
 - If re-approving an edited leave fails, the app puts the original back. That always works, also for an old
   leave that breaks these rules.

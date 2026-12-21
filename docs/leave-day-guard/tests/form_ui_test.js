@@ -41,33 +41,33 @@ run(async ({ q, token }) => {
   try {
     // ---------- Encode ----------
     await openEncode();
-    check('Encode opens empty: 1 day, nothing asked yet', await days() === '1' && !/Not counted|⚠/.test(await b.text(M)), await b.text(M));
+    check('Encode opens empty: 1 day, nothing asked yet', await days() === '1' && !/not counted as leave|⚠/.test(await b.text(M)), await b.text(M));
     await dates('2026-12-21', '2026-12-22');
-    check('ordinary dates: 2 days and Submit is on, no messages', await ready() && await days() === '2' && !/Not counted|⚠/.test(await b.text(M)), await b.text(M));
+    check('ordinary dates: 2 days and Submit is on, no messages', await ready() && await days() === '2' && !/not counted as leave|⚠/.test(await b.text(M)), await b.text(M));
     await dates('2026-12-23', '2026-12-25');
-    check('DEC 23-25: 2 days, "Not counted (holiday): Dec 25 (Christmas Day)"', await says(/Not counted \(holiday\): Dec 25 \(Christmas Day\)/) && await days() === '2', await b.text(M));
+    check('DEC 23-25: 2 days, "Holiday, not counted as leave: Dec 25 (Christmas Day)"', await says(/Holiday, not counted as leave: Dec 25 \(Christmas Day\)/) && await days() === '2', await b.text(M));
     await picture('form_holiday.png');
     await type('Maternity Leave');
-    check('Maternity Leave: 3 days again, no holiday note', await ready() && await days() === '3' && !/Not counted/.test(await b.text(M)), await days());
+    check('Maternity Leave: 3 days again, no holiday note', await ready() && await days() === '3' && !/not counted as leave/.test(await b.text(M)), await days());
     await type('Vacation Leave');
     check('back to Vacation Leave: 2 days', await says(/Christmas Day/) && await days() === '2');
     await dates('2026-12-30', '2026-12-31');
-    check('only holidays: explained, Submit is off', await says(/No leave is needed/) && await days() === '0' && await locked() && !/Sunday only/.test(await b.text(M)), await b.text(M));
+    check('only holidays: explained, Submit is off', await says(/No need to file a leave/) && await days() === '0' && await locked() && !/Sunday only/.test(await b.text(M)), await b.text(M));
     await dates('2026-12-27', '2026-12-27');
     check('Sunday only: the original message, Submit is off', await says(/Sunday only/) && await locked());
     await dates('', ''); await typed('14-16');
-    check('dates without a month: asks for it, Submit is off', await says(/include the month/) && await locked());
+    check('dates without a month: asks for it, Submit is off', await says(/Type the month first/) && await locked());
     await dates('2026-12-23', '2026-12-25'); await ready();
     const n0 = await count();
     await b.js(`(() => { const s = document.querySelector('${M} button[type=submit]'); s.click(); s.click(); s.click(); return true; })()`);
     check('submitted: the form closes', await closed()); await sleep(500);
     let row = await last();
     check('a triple click stores one leave: 2 days, text as typed', await count() === n0 + 1 && near(row.num_days, 2) && row.inclusive_dates === 'DEC 23-25', row);
-    check('and shows no error', !/Duplicate leave/.test(await b.text('body')));
+    check('and shows no error', !/already has/.test(await b.text('body')));
 
     await openEncode();
     await type('Sick Leave'); await typed('DEC 22-23');
-    check('duplicate: names the existing leave, Submit is off', await says(/Duplicate leave: this employee already has Vacation Leave \(DEC 23-25, Pending Approval\) on Dec 23, 2026/) && await locked(), await b.text(M));
+    check('duplicate: names the existing leave, Submit is off', await says(/This employee already has a leave on Dec 23, 2026: Vacation Leave \(DEC 23-25, Pending Approval\)\. Choose other dates, or edit that leave\./) && await locked(), await b.text(M));
     await picture('form_duplicate.png');
     const n1 = await count();
     await typed('DEC 23'); await submit(); // at once, before the check has answered
@@ -81,15 +81,15 @@ run(async ({ q, token }) => {
     await b.go(`#/employees/${encodeURIComponent(E)}/leave-card`); await sleep(1000);
     await b.click('.no-print button', 'Encode Leave Application'); await sleep(600);
     await typed('DEC 23');
-    check('Leave Card > Encode: same check', await says(/Duplicate leave/) && await locked());
+    check('Leave Card > Encode: same check', await says(/already has/) && await locked());
 
     // ---------- Edit, pending ----------
     await openEdit(E, 'DEC 22');
     check('Edit pending: opens without a conflict with itself', await ready() && !/Duplicate|⚠/.test(await b.text(M)), await b.text(M));
     await typed('DEC 22-23');
-    check('Edit pending: duplicate is shown, Save is off', await says(/Duplicate leave/) && await locked());
+    check('Edit pending: duplicate is shown, Save is off', await says(/already has/) && await locked());
     await typed('DEC 28-31'); 
-    check('Edit pending: holidays left out, "saved as 1 day(s) ... to 2 day(s)"', await says(/saved as 1 day\(s\)\. Saving changes it to 2 day\(s\)/) && /Rizal Day/.test(await b.text(M)) && await days() === '2', await b.text(M));
+    check('Edit pending: holidays left out, "was 1 day ... will become 2 days"', await says(/This leave was 1 day\. It will become 2 days when you save/) && /Rizal Day/.test(await b.text(M)) && await days() === '2', await b.text(M));
     await submit(); await closed(); await sleep(400);
     row = (await q('SELECT * FROM leave_applications WHERE id = ?', [sick]))[0];
     check('Edit pending: saved with 2 days', near(row.num_days, 2) && row.inclusive_dates === 'DEC 28-31', row);
@@ -100,10 +100,10 @@ run(async ({ q, token }) => {
     else {
       const b0 = await bal(old.employee_id);
       await openEdit(old.employee_id, 'DEC 23-25');
-      check('#993: the new count is shown before saving (3 to 2)', await says(/saved as 3 day\(s\)\. Saving changes it to 2 day\(s\)/) && await ready(), await b.text(M));
+      check('#993: the new count is shown before saving (3 to 2)', await says(/This leave was 3 days\. It will become 2 days when you save/) && await ready(), await b.text(M));
       await picture('form_edit_recount.png');
       await typed('DEC 22-23');
-      check('#993: a duplicate is refused in the form, nothing is undone', await says(/Duplicate leave: .*DECEMBER 21-23, 28-29/) && await locked() && !b.writes.some(w => /undo/.test(w)));
+      check('#993: a duplicate is refused in the form, nothing is undone', await says(/already has .*DECEMBER 21-23, 28-29/) && await locked() && !b.writes.some(w => /undo/.test(w)));
       await typed('DEC 23-25');
       await submit(); // at once, before the check has answered: still saved with the new count
        check('#993: saved', await closed()); await sleep(500);
@@ -119,7 +119,7 @@ run(async ({ q, token }) => {
     await typed('DEC 23-24'); // Dec 23 is taken by the first leave
     check('check unavailable: the form still works', await ready() && await days() === '2');
     await submit();
-    check('and the server still refuses the duplicate', await b.until(`/Duplicate leave/.test(document.body.textContent)`) && !!(await b.text(M)));
+    check('and the server still refuses the duplicate', await b.until(`/already has/.test(document.body.textContent)`) && !!(await b.text(M)));
     check('no browser errors', b.errors.filter(e => !/ERR_|Network/i.test(e)).length === 0, b.errors);
   } finally { b.close(); }
 });
