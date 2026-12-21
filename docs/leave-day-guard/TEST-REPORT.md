@@ -77,7 +77,7 @@ confirmation.
 | Test | Result |
 |---|---|
 | `tests/review2_api_test.js` (API end to end) | **26 passed, 0 failed** |
-| `tests/review2_ui_test.js` (real screens in Chrome) | **12 passed, 0 failed** |
+| `tests/review2_ui_test.js` (real screens in Chrome) | **14 passed, 0 failed** |
 | Client production build | Passed |
 | All 874 stored leaves, read before and after | Same days |
 

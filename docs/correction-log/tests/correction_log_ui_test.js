@@ -192,7 +192,7 @@ const fingerprint = async (c) => {
     posts.length = 0;
     await clickEdit('Processed Leaves', 'DEC 22-23');
     mt = await modalText();
-    check('approved Edit explains that old days are returned and new days deducted', /old days are returned and the new days are deducted/.test(mt), mt.slice(0, 200));
+    check('approved Edit tells the admin what to do', /Change only what is wrong, then click Save Changes/.test(mt), mt.slice(0, 200));
     await setVal(`document.querySelector('.modal-content select')`, 'Sick Leave'); await sleep(200);
     await submit(); await sleep(4000);
     row = (await q('SELECT * FROM leave_applications WHERE id = ?', [apprId]))[0];

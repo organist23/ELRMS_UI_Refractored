@@ -29,6 +29,16 @@ const LEAVE_FIELD = {
   'Special Benefits for Women': 'special_benefits_for_women'
 };
 
+// Note at the top of Edit for an approved leave (text only). Undo gives back only the days with pay, so a leave
+// that has days without pay gets a different explanation.
+const approvedNote = ({ with_pay, without_pay }) => [
+  'This leave is already approved. Change only what is wrong, then click Save Changes. The balance is corrected for you.',
+  Number(without_pay) > 0
+    ? `This leave has ${Number(without_pay)} day${Number(without_pay) === 1 ? '' : 's'} without pay, so making it shorter may not add days back to the balance.`
+    : 'Example: if you change 3 days to 2 days, 1 day goes back to the employee.',
+  Number(with_pay) > 0 ? 'Any balance shown here already has the days of this leave added back.' : '',
+].filter(Boolean).join(' ');
+
 const Leaves = () => {
   const location = useLocation(); // Used to detect page navigation and re-sync is_closed state
   const { showToast, confirm } = useNotification();
@@ -356,7 +366,7 @@ const Leaves = () => {
               reason: editing.record.reason || ''
             },
             note: editing.record.status === 'Approved'
-              ? 'When you save, the old days are returned and the new days are deducted. The balance shown already includes the returned days. If there is a problem, the leave goes back to how it was.'
+              ? approvedNote(editing.record)
               : 'This leave is still pending. No leave credits are deducted until it is approved.',
             onSave: (details) => editing.record.status === 'Approved'
               ? editApprovedLeave(editing.record, details)

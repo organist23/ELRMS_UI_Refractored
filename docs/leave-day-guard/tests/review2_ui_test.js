@@ -19,6 +19,7 @@ run(async ({ q, token }) => {
   const half = await add('JAN 14', 0.5, { status: 'Approved', with_pay: 0.5 });
   const week = await add('JAN 18-24', 7);
   const sunday = await add('JAN 31', 1);
+  await add('FEB 1-3', 3, { status: 'Approved', with_pay: 1, without_pay: 2 });
 
   const b = await browser(token, scratch);
   const days = () => b.js(`document.querySelector('${M} input[readonly]').value`);
@@ -33,6 +34,12 @@ run(async ({ q, token }) => {
     await b.until(`!!document.querySelector('${M} form')`); await sleep(1000);
   };
   try {
+    // the note at the top of Edit
+    await edit('JAN 14');
+    check('note: what to do, an example, and why the balance is higher', /click Save Changes.*1 day goes back to the employee\. Any balance shown here already has the days of this leave added back/.test(await b.text(M)), await b.text(M));
+    await edit('FEB 1-3');
+    check('note: a leave with days without pay gets no promise of returned days', /This leave has 2 days without pay, so making it shorter may not add days back/.test(await b.text(M)) && !/1 day goes back/.test(await b.text(M)), await b.text(M));
+
     // 1. only the leave type of a half day
     const b0 = await bal();
     await edit('JAN 14'); await b.setVal(`${M} select`, 'Sick Leave'); await sleep(1000);
