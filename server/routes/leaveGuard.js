@@ -146,8 +146,8 @@ async function creditsShort(app) {
     const credits = parseFloat(rows[0][LEAVE_BALANCE_FIELD[app.leave_type]] || 0);
     const needed = parseFloat(app.num_days || 0);
     if (needed <= credits) return null;
-    return `Not enough credits in ${app.leave_type}. Remaining: ${credits.toFixed(3)}, needed: ${needed.toFixed(3)}. `
-        + (credits > 0 ? 'Click Edit to shorten the leave, or Reject it.' : 'Reject this leave.');
+    return `Not enough ${app.leave_type} credits: ${credits} left, ${needed} needed. `
+        + (credits > 0 ? 'Click Edit to shorten it, or Disapprove.' : 'Click Disapprove.');
 }
 
 // Approve. A leave filed before these rules, or before a holiday was added, was never checked.

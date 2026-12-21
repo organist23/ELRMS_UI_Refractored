@@ -36,9 +36,9 @@ run(async ({ q, token }) => {
   try {
     // the note at the top of Edit
     await edit('JAN 14');
-    check('note: what to do, an example, and why the balance is higher', /click Save Changes.*1 day goes back to the employee\. Any balance shown here already has the days of this leave added back/.test(await b.text(M)), await b.text(M));
+    check('note: what to do and an example', /click Save Changes\. Example: changing 3 days to 2 days gives 1 day back/.test(await b.text(M)), await b.text(M));
     await edit('FEB 1-3');
-    check('note: a leave with days without pay gets no promise of returned days', /This leave has 2 days without pay, so making it shorter may not add days back/.test(await b.text(M)) && !/1 day goes back/.test(await b.text(M)), await b.text(M));
+    check('note: a leave with days without pay gets no promise of returned days', /It has 2 days without pay\. If the employee has credits now, saving may deduct them/.test(await b.text(M)) && !/gives 1 day back/.test(await b.text(M)), await b.text(M));
 
     // 1. only the leave type of a half day
     const b0 = await bal();

@@ -2,6 +2,8 @@
 
 **Date:** 2026-12-21 · **Baseline:** `b4b763f` · **Result:** all passed
 
+This is the report for the first version of the note. The test now also covers Wellness and Force Leave and the shorter texts (22 checks), see [the later report](../approve-credit-check/TEST-REPORT.md).
+
 | Check | Result |
 |---|---|
 | `tests/note_ui_test.js` (new) | 13 passed, 0 failed |
@@ -28,4 +30,4 @@ Needs the Vite dev server on port 5173 and port 5001 free. Run one test at a tim
 
     node docs/edit-approved-note/tests/note_ui_test.js <scratch folder>
 
-The run saves full-page screenshots over the cropped ones in `screenshots/`. Crop them to the form before committing, because the page behind it can show real employees.
+The run replaces the pictures in `screenshots/`. They show only the form, with a made-up employee.

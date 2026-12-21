@@ -2,6 +2,8 @@
 
 **Status:** approved 2026-12-21. **Baseline:** `e252b27`
 
+The messages below are the planned ones. They were shortened afterwards, see [README](README.md) and [the note](../edit-approved-note/README.md).
+
 ## Goal
 1. Refuse to approve a leave when its credits do not cover all the days, as filing and editing already do.
 2. Make the note in Edit correct for these leave types.

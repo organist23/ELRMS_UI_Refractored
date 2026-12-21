@@ -51,13 +51,13 @@ run(async ({ q, token }) => {
     await b.js(`document.querySelector('${M} button[type=submit]').click(); true`);
     const ok = await b.until(`!document.querySelector('${M}')`); await sleep(500); return ok;
   };
-  const EXAMPLE = /1 day goes back to the employee/;
-  const REPAY = /Saving any change, even only the reason, works out the pay again from the current balance: if the employee has credits now, days without pay may become paid and be deducted\./;
-  const ADDED = /Any balance shown here already has the days of this leave added back/;
+  const EXAMPLE = /changing 3 days to 2 days gives 1 day back/;
+  const REPAY = /If the employee has credits now, saving may deduct them\./;
+  const ADDED = /The balances below already include its days/;
   try {
     let t = await edit('FEB 1-3');
     await shot('all-paid.png');
-    check('all paid: the example, no pay warning', EXAMPLE.test(t) && ADDED.test(t) && !REPAY.test(t), t);
+    check('all paid: the example, no pay warning', EXAMPLE.test(t) && !ADDED.test(t) && !REPAY.test(t), t);
     await b.setVal(`${M} input[placeholder^="SEPT"]`, 'FEB 1-2'); await sleep(1200);
     check('all paid: the form counts 2 days', await b.js(`document.querySelector('${M} input[readonly]').value`) === '2');
     check('all paid: saved', await save(), await b.text(M));
@@ -69,7 +69,7 @@ run(async ({ q, token }) => {
     await setVl(5);
     t = await edit('FEB 8-10');
     await shot('days-without-pay.png');
-    check('finding 1: 2 days without pay get the warning, no example', /has 2 days without pay/.test(t) && REPAY.test(t) && ADDED.test(t) && !EXAMPLE.test(t), t);
+    check('finding 1: 2 days without pay get the warning, no example', /has 2 days without pay/.test(t) && REPAY.test(t) && !ADDED.test(t) && !EXAMPLE.test(t), t);
     await b.setVal(`${M} textarea`, 'typo');
     check('finding 1: saved', await save(), await b.text(M));
     const m = await row(mixedId);
@@ -78,17 +78,17 @@ run(async ({ q, token }) => {
     await setVl(5);
     t = await edit('FEB 22-24');
     await shot('nothing-on-record.png');
-    check('finding 2: 0/0 leave gets its own text, no example', /no paid or unpaid days on record, so no days are given back\. Saving any change may deduct its days/.test(t) && !EXAMPLE.test(t) && !ADDED.test(t), t);
+    check('finding 2: 0/0 leave gets its own text, no example', /No deducted days are recorded for it\. Saving may deduct its days\./.test(t) && !EXAMPLE.test(t) && !ADDED.test(t), t);
     await b.setVal(`${M} input[placeholder^="SEPT"]`, 'FEB 22-23'); await sleep(1200);
     check('finding 2: saved', await save(), await b.text(M));
     check('finding 2: 3 -> 2 days, VL 5 -> 3 (goes down), as the note warns', near(await vl(), 3) && near((await row(zeroId)).with_pay, 2), [await vl(), await row(zeroId)]);
 
     // Wellness Leave (and the other types that need credits for every day)
-    const NEEDS = /If it stays Wellness Leave, changes can be saved only when the employee has enough credits for all the days, and/;
+    const NEEDS = /To keep it as Wellness Leave, the employee needs enough credits for all the days\./;
     await setWl(0);
     t = await edit('MAR 1-3');
     await shot('wellness-days-without-pay.png');
-    check('wellness, 2 days without pay: says credits are needed for all the days', /has 2 days without pay\. If it stays/.test(t) && NEEDS.test(t) && /all of them are then paid and deducted/.test(t) && !REPAY.test(t) && !EXAMPLE.test(t), t);
+    check('wellness, 2 days without pay: says credits are needed for all the days', /has 2 days without pay\. To keep it/.test(t) && NEEDS.test(t) && !REPAY.test(t) && !EXAMPLE.test(t), t);
     await b.setVal(`${M} textarea`, 'typo');
     await b.until(`!document.querySelector('${M} button[type=submit]').disabled`);
     await b.js(`document.querySelector('${M} button[type=submit]').click(); true`);
@@ -103,10 +103,14 @@ run(async ({ q, token }) => {
 
     await setWl(4);
     t = await edit('MAR 8-10');
-    check('wellness 0/0: no days given back, credits needed', /no paid or unpaid days on record, so no days are given back\. If it stays/.test(t) && NEEDS.test(t) && /they are then deducted/.test(t) && !EXAMPLE.test(t), t);
+    check('wellness 0/0: no days given back, credits needed', /No deducted days are recorded for it\. To keep it/.test(t) && NEEDS.test(t) && !EXAMPLE.test(t), t);
     await b.setVal(`${M} textarea`, 'typo');
     check('wellness 0/0: saved', await save(), await b.text(M));
     check('wellness 0/0: 4 -> 1 credits, as the note says', near(await wl(), 1) && near((await row(wellZeroId)).with_pay, 3), [await wl(), await row(wellZeroId)]);
+    await q('UPDATE leave_balances SET force_leave = 2, vacation_leave = 10 WHERE employee_id = ?', [E]);
+    await add('MAR 15-17', 3, 3, 0, 'Force Leave');
+    t = await edit('MAR 15-17');
+    check('force, all paid: the balances shown include its days', EXAMPLE.test(t) && ADDED.test(t) && /Force Leave left: 5 \/ 5 · VL balance: 13\.000/.test(t), t);
     check('no browser errors', b.errors.length === 0, b.errors);
   } finally { b.close(); }
 });

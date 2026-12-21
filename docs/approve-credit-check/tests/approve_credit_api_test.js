@@ -28,15 +28,15 @@ run(async ({ call, q }) => {
   const [a, b] = (await q('SELECT id FROM leave_applications WHERE employee_id = ? ORDER BY id', [E])).map(r => r.id);
   let r = await approve(a);
   check('exactly enough credits: approved, 3 paid, 0 left', r.status === 200 && near((await row(a)).with_pay, 3) && near((await row(a)).without_pay, 0) && near((await bal()).wellness_leave, 0), r);
-  await refused('0 credits left', b, /^Not enough credits in Wellness Leave\. Remaining: 0\.000, needed: 3\.000\. Reject this leave\.$/);
-  await refused('0 credits left, without manual', b, /Not enough credits in Wellness Leave/, {});
+  await refused('0 credits left', b, /^Not enough Wellness Leave credits: 0 left, 3 needed\. Click Disapprove\.$/);
+  await refused('0 credits left, without manual', b, /Not enough Wellness Leave credits/, {});
   r = await call('POST', '/leaves/reject', { application_id: b });
   check('the refused leave can be rejected, credits stay 0', r.status === 200 && (await row(b)).status === 'Rejected' && near((await bal()).wellness_leave, 0), r);
 
   // 2. every type that needs full credits
   for (const [type, field] of [['Special Leave', 'special_leave'], ['Wellness Leave', 'wellness_leave'], ['Solo Parent Leave', 'solo_parent_leave'], ['Maternity Leave', 'maternity_leave'], ['Paternity Leave', 'paternity_leave'], ['Special Benefits for Women', 'special_benefits_for_women']]) {
     await clear(); await set({ [field]: 1.5 });
-    await refused(`${type}, 1.5 credits for 2 days`, await add(type, 'MAR 1-2', 2), new RegExp(`^Not enough credits in ${type}\\. Remaining: 1\\.500, needed: 2\\.000\\. Click Edit to shorten the leave, or Reject it\\.$`));
+    await refused(`${type}, 1.5 credits for 2 days`, await add(type, 'MAR 1-2', 2), new RegExp(`^Not enough ${type} credits: 1\\.5 left, 2 needed\\. Click Edit to shorten it, or Disapprove\\.$`));
     await set({ [field]: 2 });
     const id = await add(type, 'MAR 8-9', 2); r = await approve(id);
     check(`${type}, 2 credits for 2 days: approved with pay`, r.status === 200 && near((await row(id)).with_pay, 2) && near((await bal())[field], 0), r);
@@ -53,7 +53,7 @@ run(async ({ call, q }) => {
   await clear(); await set({ wellness_leave: 0, leave_w_o_pay: 1 });
   const old = await add('Wellness Leave', 'MAR 1-3', 3, { status: 'Approved', with_pay: 2, without_pay: 1 });
   await call('POST', '/leaves/undo', { application_id: old });
-  await refused('undone, then the Approve button', old, /Remaining: 2\.000, needed: 3\.000\. Click Edit to shorten/);
+  await refused('undone, then the Approve button', old, /2 left, 3 needed\. Click Edit to shorten/);
   r = await approve(old, {});
   check('put back by Edit or Remove (not manual): approved again as 2 paid, 1 without pay', r.status === 200 && near((await row(old)).with_pay, 2) && near((await row(old)).without_pay, 1), r);
   await call('POST', '/leaves/undo', { application_id: old });
