@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Database, Monitor, Download, Loader2, CheckCircle2, AlertTriangle, Server, RefreshCw, UserRound } from 'lucide-react';
+import { Database, Monitor, Download, Loader2, CheckCircle2, AlertTriangle, Server, RefreshCw, UserRound, CalendarDays } from 'lucide-react';
 import { useNotification } from '../context/NotificationContext';
 import api, { authHeader } from '../utils/api';
 import RolloverModal from '../components/modals/RolloverModal';
 import DeveloperProfile from '../components/settings/DeveloperProfile';
+import Holidays from '../components/settings/Holidays';
 
 const Settings = () => {
   const [activeTab, setActiveTab] = useState('database');
@@ -82,6 +83,7 @@ const Settings = () => {
   const tabs = [
     { id: 'general', label: 'General', icon: Monitor },
     { id: 'database', label: 'Database', icon: Database },
+    { id: 'holidays', label: 'Holidays', icon: CalendarDays },
     { id: 'about', label: 'About', icon: UserRound },
   ];
 
@@ -111,6 +113,7 @@ const Settings = () => {
         </aside>
 
         <main className="settings-content">
+          {activeTab === 'holidays' && <Holidays />}
           {activeTab === 'about' && <DeveloperProfile />}
           {activeTab === 'general' && (
             <div className="settings-section animate-fade-in">

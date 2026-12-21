@@ -1,0 +1,24 @@
+/* Settings > Holidays. Uses the theme variables from index.css. */
+.hol-form, .hol-affected { margin-bottom: 24px; }
+.hol-fields { display: grid; grid-template-columns: 180px 1fr auto; gap: 16px; align-items: end; }
+.hol-hint { margin: 12px 0 0; font-size: 0.8125rem; line-height: 1.5; color: var(--text-muted); }
+.hol-error { margin-top: 12px; font-size: 0.8125rem; font-weight: 600; color: #b91c1c; }
+.hol-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.hol-bar .group-title { margin: 0; }
+.hol-year { display: flex; align-items: center; gap: 8px; color: var(--primary); }
+.hol-affected { border-color: #fde68a; }
+
+.hol-list { list-style: none; margin-top: 12px; }
+.hol-list li { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--border); font-size: 0.875rem; }
+.hol-date { width: 96px; flex-shrink: 0; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.hol-main { flex: 1; min-width: 0; }
+.hol-main strong { display: block; color: var(--text-main); font-weight: 600; }
+.hol-main span, .hol-count { font-size: 0.75rem; color: var(--text-muted); }
+.hol-count { flex-shrink: 0; font-weight: 600; color: #92400e; }
+.hol-off strong { color: var(--text-muted); text-decoration: line-through; }
+
+.hol-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 76px; padding: 6px 8px; background: none; border: none; border-radius: var(--radius-sm); font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--accent); cursor: pointer; white-space: nowrap; }
+.hol-link:hover:not(:disabled) { background: var(--accent-light); }
+.hol-link:disabled { opacity: 0.5; cursor: not-allowed; }
+.hol-danger { color: #b91c1c; }
+.hol-danger:hover:not(:disabled) { background: var(--danger-light); }
