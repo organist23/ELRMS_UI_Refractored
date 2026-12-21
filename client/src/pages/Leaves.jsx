@@ -30,16 +30,22 @@ const LEAVE_FIELD = {
 };
 
 // Note at the top of Edit for an approved leave (text only). Saving runs Undo, which gives back only the days with
-// pay, and then Approve, which splits the days into paid and unpaid again from the balance at that moment.
-const approvedNote = ({ with_pay, without_pay }) => {
+// pay, and then Approve, which splits the days into paid and unpaid again from the balance at that moment. Only
+// Vacation and Sick Leave may be partly without pay: for the other types the server refuses the save when the
+// credits do not cover all the days.
+const approvedNote = ({ leave_type, with_pay, without_pay }) => {
   const paid = Number(with_pay);
   const unpaid = Number(without_pay);
+  const mayBeUnpaid = ['Vacation Leave', 'Sick Leave'].includes(leave_type);
+  const needsCredits = `If it stays ${leave_type}, changes can be saved only when the employee has enough credits for all the days, and`;
   let effect = 'Example: if you change 3 days to 2 days, 1 day goes back to the employee.';
   if (unpaid > 0) {
-    effect = `This leave has ${unpaid} day${unpaid === 1 ? '' : 's'} without pay, so making it shorter may not add days back to the balance. `
-      + 'Saving any change, even only the reason, works out the pay again from the current balance: if the employee has credits now, days without pay may become paid and be deducted.';
+    const has = `This leave has ${unpaid} day${unpaid === 1 ? '' : 's'} without pay`;
+    effect = mayBeUnpaid
+      ? `${has}, so making it shorter may not add days back to the balance. Saving any change, even only the reason, works out the pay again from the current balance: if the employee has credits now, days without pay may become paid and be deducted.`
+      : `${has}. ${needsCredits} all of them are then paid and deducted.`;
   } else if (!(paid > 0)) {
-    effect = 'This leave has no paid or unpaid days on record, so no days are given back. Saving any change may deduct its days from the balance.';
+    effect = `This leave has no paid or unpaid days on record, so no days are given back. ${mayBeUnpaid ? 'Saving any change may deduct its days from the balance.' : `${needsCredits} they are then deducted.`}`;
   }
   return [
     'This leave is already approved. Change only what is wrong, then click Save Changes. The balance is corrected for you.',
