@@ -36,6 +36,7 @@ migratePasswords();
 // --- ROUTES --- (one file per feature in ./routes; paths are unchanged)
 app.use(require('./routes/auth'));
 app.use(require('./routes/employees'));
+app.use(require('./routes/leaveGuard')); // duplicate leaves and holidays; must stay before leaves and corrections
 app.use(require('./routes/leaves'));
 app.use(require('./routes/accrual'));
 app.use(require('./routes/stats'));

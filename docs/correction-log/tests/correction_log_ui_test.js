@@ -116,7 +116,9 @@ const fingerprint = async (c) => {
     const tok = auth.createSession('admin');
     const call = async (method, url, body) => { const r = await fetch('http://127.0.0.1:5001/api' + url, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, data: await r.json().catch(() => null) }; };
     const [E0] = await q(`SELECT e.id, e.full_name FROM employees e JOIN leave_balances b ON b.employee_id = e.id
-      WHERE e.is_active = 1 AND b.vacation_leave >= 6 AND b.sick_leave >= 4 AND b.force_leave >= 2 ORDER BY e.id LIMIT 1`);
+      WHERE e.is_active = 1 AND b.vacation_leave >= 6 AND b.sick_leave >= 4 AND b.force_leave >= 2
+        AND NOT EXISTS (SELECT 1 FROM leave_applications l WHERE l.employee_id = e.id AND l.status <> 'Rejected' AND (l.inclusive_dates LIKE '%DEC%' OR l.date_to >= '2026-12-01')) -- free in December: duplicates are refused (docs/leave-day-guard)
+      ORDER BY e.id LIMIT 1`);
     emp = E0; const E = E0.id;
     const start = await bal(E);
     // test data (all rolled back): one pending, one approved, one tardy, one monetization

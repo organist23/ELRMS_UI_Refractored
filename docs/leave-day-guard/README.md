@@ -6,12 +6,42 @@
 | Step | What | Status |
 |---|---|---|
 | 1 | Holiday list: automatic detection and Settings > Holidays | Done |
-| 2 | Server refuses duplicate leaves and leaves holidays out, for Encode and Edit | Not started |
+| 2 | Server refuses duplicate leaves and leaves holidays out, for Encode and Edit | Done |
 | 3 | The form shows holidays left out, the corrected days and any conflict | Not started |
 | 4 | Final documentation and core proof | Not started |
 
-**After step 1 alone, filing and editing a leave work exactly as before.** The list is not yet used when a
-leave is saved.
+Until step 3, the form still suggests a number of days that includes holidays. The server then refuses to save
+and gives the right number, but the form cannot change it. **Steps 2 and 3 should be released together.**
+
+## Rules when a leave is filed or edited
+
+| Case | Result |
+|---|---|
+| The employee already has a pending or approved leave on one of the days, of any type | Refused, naming that leave |
+| The other leave was rejected, or belongs to another employee | Allowed |
+| A holiday is counted as a leave day | Refused, with the right number of days |
+| Every day is a holiday | Refused: no leave is needed |
+| Maternity Leave over a holiday | Allowed, calendar days |
+| Dates without a month, such as `14-16`, and no Date From / Date To | Refused |
+| Edit that keeps the same days, such as a new reason | Not compared with other leaves again; holidays are still checked |
+| Edit of an approved leave | Checked before the approval is undone, so a refusal changes nothing |
+
+- The day count is never changed silently, and the Inclusive Dates text stays as typed.
+- Two leaves that share only a holiday or a Sunday are not duplicates, because neither uses a leave day there.
+- A leave whose own dates cannot be read cannot be compared. One is stored today: #584 (`14-16`).
+- Closed month, pending rollover and invalid values still give the original messages.
+- If re-approving an edited leave fails, the app puts the original back. That always works, also for an old
+  leave that breaks these rules.
+- Sundays inside typed dates are still counted as typed, as before, unless the leave also contains a holiday.
+
+## Existing leaves to review
+
+Nothing was changed in these. They were stored before this feature.
+
+- **Overlapping pairs (leave numbers):** 40 and 142, 109 and 172, 185 and 271, 351 and 478, 610 and 767, 854 and
+  958, 907 and 958, 854 and 993.
+- **Holidays that were counted:** use Check leaves in Settings > Holidays. For example, #993 (`DEC 23-25`) is
+  stored as 3 days and should be 2.
 
 ## Settings > Holidays
 
@@ -40,7 +70,8 @@ holidays. These are announced each year, so the system cannot know them. Check t
 | `server/helpers/holidays.js` | Automatic holidays; creates the `holidays` table |
 | `server/helpers/leaveDates.js` | Reads the days a leave covers from its Inclusive Dates text (read-only) |
 | `server/routes/holidays.js` | The API below |
-| `server/index.js` | One added line that connects the new routes |
+| `server/routes/leaveGuard.js` | The rules above. Runs before the original handlers and only reads |
+| `server/index.js` | Two added lines that connect the new routes |
 | `client/src/components/settings/Holidays.jsx`, `holidays.css` | The screen |
 | `client/src/pages/Settings.jsx` | The new tab |
 
@@ -51,8 +82,9 @@ holidays. These are announced each year, so the system cannot know them. Check t
 | `PUT /api/holidays/automatic` | Turn an automatic one off or on: `{ date, active }` |
 | `DELETE /api/holidays/:id` | Remove an added one |
 | `GET /api/holidays/affected?date=` | Leaves to check, read-only |
+| `POST /api/leaves/day-check` | What the server would say about some dates, for the form; read-only |
 
 **Database:** one new table, `holidays`, created automatically the first time it is needed. It keeps only added
 holidays and turned-off automatic ones. No existing table or column changes. The database backup includes it.
 
-**Rollback:** remove the route line in `server/index.js` and the tab in `Settings.jsx`. The table can stay.
+**Rollback:** remove the two route lines in `server/index.js` and the tab in `Settings.jsx`. The table can stay.

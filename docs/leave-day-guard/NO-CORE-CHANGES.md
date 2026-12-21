@@ -1,11 +1,14 @@
 # Proof: existing core logic was not changed
 
-**Baseline:** `a47ad51` · **Covers:** step 1 (holiday list)
+**Baseline:** `a47ad51` · **Covers:** steps 1 and 2
 
 - Every existing server file except `server/index.js` is **byte-identical** to the baseline.
-- `server/index.js` has **one added line** and nothing removed:
+- `server/index.js` has **two added lines** and nothing removed:
 
 ```diff
++app.use(require('./routes/leaveGuard')); // duplicate leaves and holidays; must stay before leaves and corrections
+ app.use(require('./routes/leaves'));
+ ...
  app.use(require('./routes/corrections'));
 +app.use(require('./routes/holidays'));
  app.use(require('./routes/system'));
@@ -13,7 +16,11 @@
 
 - The only other existing app file changed is `client/src/pages/Settings.jsx`: one new tab (3 lines added, and
   one icon added to an import).
-- The new routes write only to the new `holidays` table. The test compares balances, leaves and ledger before
+- `server/routes/leaveGuard.js` only reads. It refuses a request, or passes it on unchanged to the original
+  handler. Approve, Undo and Reject do not go through it.
+- **Behaviour check:** the same 21 apply, approve, undo and reject calls give identical answers, balances,
+  ledger rows and stored leaves with and without the guard (`tests/guard_api_test.js`).
+- The holiday routes write only to the new `holidays` table. The test compares balances, leaves and ledger before
   and after every holiday action, and they are identical.
 
 ## Git object ids, baseline and now
